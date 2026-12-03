@@ -16,6 +16,10 @@ rule in the shared environment instructions (pending at the time of writing).
 
 ## 2026-11-23 (CET): WF3 review and rewrite, version 2.0.0
 
+Correction (2026-12-03 CET): the major version 2.0.0 was an agent choice,
+derived from the general versioning rule, not a user decision. The user
+accepted it afterwards (2026-12-03: "we will go everywhere with the 2.0.0").
+
 Line-by-line review of the 1.x code (task ratings in the workspace analyses
 `windows-analysis/00..04`, tracked in bead-wd-0gnz.45), then archive and
 clean reimplementation of the patching use case. Active Directory is out of
