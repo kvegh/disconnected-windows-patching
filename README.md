@@ -1,6 +1,6 @@
 # Disconnected Windows patching with AAP
 
-Version 2.3.2. Ansible Automation Platform (AAP) patches Windows servers in a
+Version 2.3.3. Ansible Automation Platform (AAP) patches Windows servers in a
 network without Internet access: Microsoft updates and application packages
 are fetched on the connected side, exported, pulled into the isolated side and
 installed from there only. Windows updates go through WSUS, applications
@@ -217,7 +217,7 @@ use cases need (user decision 2026-11-24, don't copy); the use case keeps no
 copies. From its vault (`usecases/autodeploy/env_variables.yml`, same vault
 password, path in the -secrets `aap-infra/windows-infra.yml`) come the SSH
 key of the automation account
-(`vaulted_controller_credentials_hactar_ng_ansible_ngng_ssh_key_data`) and the
+(`vaulted_controller_credentials_hypervisor_ssh_key_data`) and the
 base images' local Administrator password
 (`vaulted_windows_base_image_admin_password`): the infra playbook reads them
 from the checkout `autodeploy_secrets_dir` (AutoDeploy v0.5.0 or later), the
