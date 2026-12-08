@@ -1,6 +1,6 @@
 # Disconnected Windows patching with AAP
 
-Version 2.3.4. Ansible Automation Platform (AAP) patches Windows servers in a
+Version 2.4.0. Ansible Automation Platform (AAP) patches Windows servers in a
 network without Internet access: Microsoft updates and application packages
 are fetched on the connected side, exported, pulled into the isolated side and
 installed from there only. Windows updates go through WSUS, applications
@@ -34,7 +34,10 @@ The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
 ```
 
 All four Windows VMs run on one KVM hypervisor. libvirt DHCP host entries give
-every NIC its fixed address; Windows needs no IP configuration.
+every NIC its fixed address; Windows needs no IP configuration. The entries
+come from this use case's VM list (private configuration) and are written by
+AutoDeploy's shared `windows_vm` role when it creates a VM; on the management
+network this use case uses .20-.29 (AutoDeploy address plan).
 
 ## Documented shortcuts
 
@@ -232,18 +235,31 @@ The AAP VM's address is not configured: AutoDeploy gives its AAP VMs DHCP
 addresses (several AAPs can share the hypervisor), so the playbook reads it
 from the VM's DHCP lease on the hypervisor (`community.libvirt.virt`,
 `get_ifaddresses`) by the name `usecase_target_aap`.
-It is rerunnable and leaves existing networks, entries, NICs and VMs alone.
+
+The four VMs are created by the shared role `windows_vm` of AutoDeploy
+(`aap-autodeploy-configascode`, `playbooks/roles/windows_vm/`; user decision
+2026-12-08), called on the hypervisor with the private VM list
+`windows_infra_vms`: for every VM that is not defined yet a DHCP host entry for
+each NIC (management and isolated network), a full sparse copy of the base
+image to `<vm_dir>/<name>.qcow2`, virt-install (q35, SATA, e1000e, VNC on
+127.0.0.1, UEFI for the 2025 image, not autostarted) and a wait for the WinRM
+login. The playbook creates the isolated network (DHCP range only) before the
+role runs, so the role adds the isolated host entries to it. The deployer
+puts AutoDeploy's `playbooks/roles` on `ANSIBLE_ROLES_PATH`; a run by hand
+needs the same. The playbook is rerunnable and leaves existing networks, NICs
+and VMs (including their DHCP entries) alone.
 
 Every VM created in the run gets its evaluation rearmed (`slmgr.vbs /rearm`,
 then a reboot) right after the first WinRM wait, so each fresh clone starts a
 full evaluation period; a 2022 clone would otherwise inherit the base image's
-fixed expiry (user decision 2026-11-24). VMs that already existed are skipped,
+fixed expiry (user decision 2026-11-24). VMs that already existed are skipped (the role's `windows_vm_created`),
 because the rearm count is limited (6 left on the 2022 image, 1 on the 2025
 image). The activation stays in stage 2.
 
 It needs from the deployer's execution environment (to verify at the first
 deploy): `ansible.windows` (WinRM connection, facts), `redhat.rhel_system_roles`
-(network role), `community.libvirt` (the AAP VM's address), Python `pywinrm`,
+(network role), `community.libvirt` (the AAP VM's address, the `windows_vm`
+role), Python `pywinrm`,
 an SSH client. `collections/requirements.yml`
 lists the same pins; the AAP project sync installs it for the job templates.
 
@@ -260,8 +276,9 @@ custom credential type "Nexus admin" and the credentials, inventory, project
 the infra node created and ends with `stage-8-apps-upgraded`.
 
 **Disconnected Windows - Destroy VMs** removes the four VMs with all their
-snapshots and files (not the network, not the AAP NIC, not the base images);
-the infra node creates them again.
+snapshots and files (`<name>.qcow2`, `<name>-<stage>.qcow2`,
+`<name>-<stage>.nvram`; not the network, its DHCP entries, the AAP NIC or
+the base images); the infra node creates them again.
 
 ## Automated functional tests
 

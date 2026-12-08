@@ -18,22 +18,26 @@
 # the AutoDeploy vault, the shared storage of values several use cases need
 # (user decision 2026-11-24; no copy in this use case). Then:
 #   1. hypervisor: the isolated Windows network (no forwarding, no DNS, DHCP
-#      host entries MAC -> fixed address) and the DHCP host entries of the
-#      repository servers on the management network;
+#      range; the host entries come from the VM role in step 3);
 #   2. AAP VM: a NetworkManager profile with a static address for its NIC in
 #      the isolated network (documented shortcut 1: AAP reaches the isolated
 #      hosts directly, see README);
 #   3. hypervisor: hot-plug of that NIC into the AAP VM, then the four Windows
-#      VMs, all started at once (parallel first boot);
+#      VMs with AutoDeploy's shared role windows_vm (DHCP host entry for every
+#      NIC, full disk copy <vm_dir>/<name>.qcow2, virt-install, wait for the
+#      WinRM login of each new VM; user decision 2026-12-08);
 #   4. Windows: wait for WinRM on all four, rearm the evaluation of the VMs
 #      created in this run (with a reboot), check the installed OS version.
 #
-# Rerunnable: an existing network, host entry, NIC or VM is left as it is.
-# Destroy and snapshots are job templates of the use case, not part of this.
+# Rerunnable: an existing network, NIC or VM is left as it is (the role skips
+# defined VMs, including their DHCP entries). Destroy and snapshots are job
+# templates of the use case, not part of this.
 #
 # Needs in the execution environment: ansible.windows (WinRM connection and
 # facts), redhat.rhel_system_roles (network role), community.libvirt (the AAP
-# VM's address), Python pywinrm, an SSH client.
+# VM's address, the windows_vm role), Python pywinrm, an SSH client; the role
+# windows_vm on ANSIBLE_ROLES_PATH (the deployer sets it to AutoDeploy's
+# playbooks/roles).
 
 - name: Build the targets from the -secrets checkout
   hosts: localhost
@@ -146,14 +150,12 @@
         label: "{{ item.name }}"
       no_log: true
 
-- name: Prepare the networks on the hypervisor
+- name: Prepare the isolated network on the hypervisor
   hosts: hypervisor
   gather_facts: false
   become: true
   vars:
     isolated_network: "{{ hostvars['localhost'].windows_infra_isolated_network }}"
-    management_network: "{{ hostvars['localhost'].windows_infra_management_network }}"
-    windows_vms: "{{ hostvars['localhost'].windows_infra_vms }}"
   tasks:
     # No certified module manages libvirt networks; virsh is the baseline.
     - name: Read the isolated Windows network
@@ -163,6 +165,8 @@
       changed_when: false
       failed_when: false
 
+    # Created before the VMs: the role adds the DHCP host entries of the
+    # isolated NICs to it.
     - name: Define the isolated Windows network
       ansible.builtin.command:
         argv: [virsh, net-define, /dev/stdin]
@@ -180,33 +184,6 @@
       ansible.builtin.command:
         argv: [virsh, net-start, "{{ isolated_network.name }}"]
       when: isolated_network_info.stdout is not search('Active:\s+yes')
-      changed_when: true
-
-    - name: Read the management network
-      ansible.builtin.command:
-        argv: [virsh, net-dumpxml, "{{ management_network }}"]
-      register: management_network_xml
-      changed_when: false
-
-    # The management network belongs to the hypervisor build; only the
-    # entries of this use case's NICs are added, each once.
-    - name: Add the DHCP host entries of the Windows NICs on the management network
-      ansible.builtin.command:
-        argv:
-          - virsh
-          - net-update
-          - "{{ management_network }}"
-          - add-last
-          - ip-dhcp-host
-          - "<host mac='{{ item.1.mac }}' name='{{ item.0.name }}' ip='{{ item.1.ip }}'/>"
-          - --live
-          - --config
-      loop: "{{ windows_vms | subelements('nics') }}"
-      loop_control:
-        label: "{{ item.0.name }} {{ item.1.mac }}"
-      when:
-        - item.1.network == management_network
-        - item.1.mac | lower not in management_network_xml.stdout | lower
       changed_when: true
 
 # The profile exists before the NIC does: NetworkManager then activates it on
@@ -239,9 +216,6 @@
   vars:
     isolated_network: "{{ hostvars['localhost'].windows_infra_isolated_network }}"
     aap_vm_nic_mac: "{{ hostvars['localhost'].windows_infra_aap_vm.isolated_nic.mac }}"
-    windows_vms: "{{ hostvars['localhost'].windows_infra_vms }}"
-    windows_images: "{{ hostvars['localhost'].windows_infra_images }}"
-    windows_vm_dir: "{{ hostvars['localhost'].windows_infra_vm_dir }}"
   tasks:
     - name: Read the AAP VM's NICs
       ansible.builtin.command:
@@ -267,70 +241,16 @@
       when: aap_vm_nic_mac | lower not in aap_vm_nics.stdout | lower
       changed_when: true
 
-    - name: List the defined VMs
-      ansible.builtin.command:
-        argv: [virsh, list, --all, --name]
-      register: defined_vms
-      changed_when: false
-
-    # A defined VM is never touched. A disk left by an earlier failed run is
-    # overwritten, so virt-install only ever sees a complete copy.
-    - name: Copy the base images to the VM disks
-      ansible.builtin.command:
-        argv:
-          - qemu-img
-          - convert
-          - -f
-          - qcow2
-          - -O
-          - qcow2
-          - -S
-          - 4k
-          - "{{ windows_images[item.version].path }}"
-          - "{{ windows_vm_dir }}/win-{{ item.name }}.qcow2"
-      loop: "{{ windows_vms }}"
-      loop_control:
-        label: "{{ item.name }}"
-      when: item.name not in defined_vms.stdout_lines
-      changed_when: true
-
-    # e1000e NICs and a SATA disk: the images need no VirtIO drivers.
-    # --noautoconsole returns after the start, so all VMs boot in parallel.
-    - name: Create and start the Windows VMs
-      ansible.builtin.command:
-        argv: "{{ virt_install_argv + nic_argv + boot_argv }}"
+    # Every VM of the list that is not defined yet: DHCP host entries,
+    # <vm_dir>/<name>.qcow2, virt-install, wait for the WinRM login. Exposes
+    # windows_vm_created (names of the VMs created in this run).
+    - name: Create the Windows VMs
+      ansible.builtin.include_role:
+        name: windows_vm
       vars:
-        virt_install_argv:
-          - virt-install
-          - --import
-          - --name
-          - "{{ item.name }}"
-          - --memory
-          - "{{ item.memory_mib }}"
-          - --vcpus
-          - "{{ item.vcpus }}"
-          - --machine
-          - q35
-          - --osinfo
-          - "{{ windows_images[item.version].osinfo }}"
-          - --disk
-          - "path={{ windows_vm_dir }}/win-{{ item.name }}.qcow2,format=qcow2,bus=sata"
-          - --graphics
-          - vnc,listen=127.0.0.1
-          - --noautoconsole
-        # One "--network network=<name>,mac=<mac>,model=e1000e" pair per NIC.
-        nic_argv: >-
-          {%- set argv = [] -%}
-          {%- for nic in item.nics -%}
-          {%- set _ = argv.extend(['--network', 'network=' ~ nic.network ~ ',mac=' ~ nic.mac ~ ',model=e1000e']) -%}
-          {%- endfor -%}
-          {{ argv }}
-        boot_argv: "{{ ['--boot', 'uefi'] if windows_images[item.version].boot == 'uefi' else [] }}"
-      loop: "{{ windows_vms }}"
-      loop_control:
-        label: "{{ item.name }}"
-      when: item.name not in defined_vms.stdout_lines
-      changed_when: true
+        windows_vm_list: "{{ hostvars['localhost'].windows_infra_vms }}"
+        windows_vm_dir: "{{ hostvars['localhost'].windows_infra_vm_dir }}"
+        windows_vm_wait_timeout: "{{ hostvars['localhost'].windows_infra_wait_timeout }}"
 
 - name: Wait for the Windows VMs and check their OS version
   hosts: windows
@@ -347,7 +267,7 @@
     # reboot; activation stays in stage 2.
     - name: Rearm the evaluation of a VM created in this run
       ansible.windows.win_command: cscript //nologo C:\Windows\System32\slmgr.vbs /rearm
-      when: inventory_hostname not in hostvars['hypervisor'].defined_vms.stdout_lines
+      when: inventory_hostname in hostvars['hypervisor'].windows_vm_created
       changed_when: true
       register: windows_rearm
 

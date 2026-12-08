@@ -16,6 +16,7 @@ collections:
   - name: redhat.rhel_system_roles
     version: 1.120.5
   # Only playbooks/aap-infra.yml (the AAP VM's DHCP address on the
-  # hypervisor). Same pin as the AutoDeploy deployer project.
+  # hypervisor) and AutoDeploy's windows_vm role it calls. Same pin as the
+  # AutoDeploy deployer project.
   - name: community.libvirt
     version: 2.4.0

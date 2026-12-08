@@ -1,5 +1,19 @@
 # Design decisions history
 
+## Windows VMs from AutoDeploy's shared windows_vm role (2.4.0) — 2026-12-08 13:50 CET
+
+User decisions (2026-12-08 CET, in chat; recorded in AutoDeploy `design_decisions_history.md`, "Shared Windows VM role for all Windows VMs", "Shared VM roles: detailed decisions", "Shared RHEL and Windows VM roles implemented", private "Address plan per project"):
+- `playbooks/aap-infra.yml` creates the four VMs with AutoDeploy's role `windows_vm` (`include_role` on the hypervisor, list `windows_infra_vms` from the private configuration); the replaced code is deleted: DHCP host entries on the management network (`virsh net-update`), `virsh list`, `qemu-img convert`, `virt-install`. Rearm only for VMs the role created (`hostvars['hypervisor'].windows_vm_created` instead of the pre-creation `virsh list`); OS check, activation and everything else unchanged.
+- Disk files are `<VM name>.qcow2` (was `win-<name>.qcow2`). Same commit: `windows-vm-snapshot.yml` writes `<name>-<stage>.qcow2` and `<name>-<stage>.nvram` (was `win-` prefixed; still cold, disk-only, one stage name for all four VMs), `windows-vms-destroy.yml` deletes `<name>.qcow2` and `<name>-*` (was `win-<name>*`).
+- DHCP reservations come from this use case's VM/NIC list via the role (AutoDeploy removed repo-ext and repo-int from its network configuration). Address plan: Windows patching .20-.29 on the management network; repo-ext .20 and repo-int .21 unchanged. win-ad (AD use case) moves to .30: the private shutdown host `win-ad` follows (private 1.7.0).
+Agent choices:
+- Isolated network: the playbook still creates it (before the role), but the template no longer lists host entries; the role adds them for each new VM from the same NIC list. Duplicates were not possible either way (`community.libvirt.virt_net` `modify` matches by MAC and changes nothing for an equal entry); the role is the one place that writes reservations, as decided. Consequence: a network redefined by hand while the VMs exist has no host entries until the VMs are rebuilt.
+- Private configuration: each VM entry carries the role's keys (`image`, `osinfo`, `uefi`) directly; `windows_infra_images` and `windows_infra_management_network` (now unused) are removed; `version` stays for the OS check.
+- Destroy patterns `<name>.qcow2` and `<name>-*` instead of `<name>*`, so a file of another VM whose name starts with the same text is never matched.
+- The WinRM wait for all four VMs stays before the rearm (existing VMs; the role waits only for the ones it created).
+Verified locally: YAML load; `ansible-playbook --syntax-check` of every playbook in `localhost/ee-proj-aap-cac:2.0.0` (ansible-core 2.20.10) with `ANSIBLE_ROLES_PATH` = AutoDeploy `playbooks/roles` and the pinned collections from Galaxy in a temporary path (the EE lacks ansible.windows etc.); role expressions evaluated against the private VM list (new-VM selection, DHCP entries for both networks, UEFI only for win2025-managed), isolated network template rendered, destroy patterns evaluated. The `include_role` is dynamic, so the syntax check does not load the role itself.
+Not tested (full hardware reset test planned by the user): the role on libvirt, the WinRM login wait by delegation through the AAP VM's isolated NIC, the DHCP entries on the isolated network, snapshot/revert/destroy with the new file names. Existing VMs with `win-<name>` disks are not migrated: destroy them before this version's destroy job (or delete their `win-*` files by hand); the reset test starts from scratch.
+
 ## Old code archive removed (2.3.4) — 2026-12-08 06:24 CET
 
 User decision (2026-12-08 CET, in chat): `git rm` the `archive/` folder (old 1.x

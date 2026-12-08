@@ -35,10 +35,14 @@
         - destroy_undefine.rc != 0
         - "'failed to get domain' not in destroy_undefine.stderr"
 
+    # <name>.qcow2 (base clone of the windows_vm role) and
+    # <name>-<stage>.qcow2/.nvram (stage snapshots).
     - name: Find the Windows VM files
       ansible.builtin.find:
         paths: "{{ windows_vm_dir }}"
-        patterns: "{{ windows_vms | map('regex_replace', '^(.*)$', 'win-\\1*') | list }}"
+        patterns: >-
+          {{ windows_vms | map('regex_replace', '$', '.qcow2') | list
+             + windows_vms | map('regex_replace', '$', '-*') | list }}
       register: destroy_files
 
     - name: Delete the Windows VM files

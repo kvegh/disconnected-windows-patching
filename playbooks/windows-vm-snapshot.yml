@@ -80,15 +80,15 @@
           - --disk-only
           - --atomic
           - --diskspec
-          - "sda,file={{ windows_vm_dir }}/win-{{ item }}-{{ snapshot_stage }}.qcow2"
-        creates: "{{ windows_vm_dir }}/win-{{ item }}-{{ snapshot_stage }}.qcow2"
+          - "sda,file={{ windows_vm_dir }}/{{ item }}-{{ snapshot_stage }}.qcow2"
+        creates: "{{ windows_vm_dir }}/{{ item }}-{{ snapshot_stage }}.qcow2"
       loop: "{{ windows_vms }}"
       when: snapshot_action == 'create'
 
     - name: Copy the NVRAM of the UEFI VMs next to the snapshot
       ansible.builtin.copy:
         src: "{{ hostvars[item].windows_nvram_file }}"
-        dest: "{{ windows_vm_dir }}/win-{{ item }}-{{ snapshot_stage }}.nvram"
+        dest: "{{ windows_vm_dir }}/{{ item }}-{{ snapshot_stage }}.nvram"
         remote_src: true
         force: false
         mode: preserve
@@ -104,7 +104,7 @@
 
     - name: Restore the NVRAM of the UEFI VMs from the snapshot
       ansible.builtin.copy:
-        src: "{{ windows_vm_dir }}/win-{{ item }}-{{ snapshot_stage }}.nvram"
+        src: "{{ windows_vm_dir }}/{{ item }}-{{ snapshot_stage }}.nvram"
         dest: "{{ hostvars[item].windows_nvram_file }}"
         remote_src: true
         mode: preserve
