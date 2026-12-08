@@ -1,5 +1,13 @@
 # Design decisions history
 
+## Old code archive removed (2.3.4) — 2026-12-08 06:24 CET
+
+User decision (2026-12-08 CET, in chat): `git rm` the `archive/` folder (old 1.x
+code incl. the old AD code, 210 files); it stays in the Git history (last present
+in `3b60eaa`). This follows the 2026-12-04 decision to drop archives once the rewrite
+is feature complete (full rebuild test passed 2026-12-05; AD lives in
+AAP-ActiveDirectory). README and TODO now name that commit.
+
 ## AutoDeploy references follow the rename (no NGNG names) — 2026-12-08 05:31 CET
 
 Follows the user-approved AutoDeploy rename: the vault key `vaulted_controller_credentials_hactar_ng_ansible_ngng_ssh_key_data` is now `vaulted_controller_credentials_hypervisor_ssh_key_data` (`playbooks/aap-infra.yml`, README). Reference rename only, no behaviour change; private v1.5.4 `f43c33c`. Version 2.3.3. Implementation commit: `9a79716`.

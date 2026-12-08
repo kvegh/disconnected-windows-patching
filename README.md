@@ -10,10 +10,10 @@ This repository holds only execution code (playbooks). Every environment
 value (addresses, MACs, names, versions, checksums) and every secret lives in
 the private repository `disconnected-windows-patching-secrets`.
 
-The old implementation (1.x) is kept unchanged in `archive/` as reference.
+The old implementation (1.x) was in `archive/` until commit `3b60eaa` and stays in the Git history.
 
 The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
-(2026-11-23); `archive/` keeps the old AD code as reference.
+(2026-11-23); the old AD code is in the Git history (`archive/` at `3b60eaa`).
 
 ## Topology
 
