@@ -1,9 +1,9 @@
 # Design decisions history
 
-## AutoDeploy references follow the rename (no NGNG names) — 2026-12-07 CET
+## AutoDeploy references follow the rename (no NGNG names) — 2026-12-08 05:31 CET
 
 Follows the user-approved AutoDeploy rename: the vault key `vaulted_controller_credentials_hactar_ng_ansible_ngng_ssh_key_data` is now `vaulted_controller_credentials_hypervisor_ssh_key_data` (`playbooks/aap-infra.yml`, README). Reference rename only, no behaviour change; private v1.5.4 `f43c33c`. Version 2.3.3. Implementation commit: `9a79716`.
-User decision (2026-12-07, approved in chat): the AutoDeploy objects lose their NGNG names; "try not to break anything, but don't overengineer; we test later", so a plain atomic rename without transition names or shims.
+User decision (2026-12-07 evening CET, approved in chat): the AutoDeploy objects lose their NGNG names; "try not to break anything, but don't overengineer; we test later", so a plain atomic rename without transition names or shims.
 Status: prepared locally, not pushed; pushed together with the AutoDeploy rename after the live AAP rename (needs per-run user approval).
 
 ## How CaC values reach AAP: Git-sourced inventories, manual apply for objects — 2026-12-04 11:47 CET
