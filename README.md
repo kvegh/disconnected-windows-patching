@@ -212,8 +212,12 @@ inventory host name, which equals the libvirt domain name.
 - **Disconnected Windows - Shutdown Linux VM** (`playbooks/shutdown-linux.yml`,
   credential "Disconnected Windows Hypervisor SSH", the automation account
   with sudo): `shutdown -h +0` in the background over SSH, then waits until
-  SSH is closed. Targets the group `shutdown_linux` (the AD demo's AAP VM,
-  the monitoring VM); never the hypervisor or the AAP running the job.
+  SSH is closed. Targets only the group `shutdown_linux`; the current private
+  configuration leaves that group empty, so no Linux VM is selected. The
+  monitoring system is excluded. Future target selection must follow the
+  owning private configuration and existing operational authorization;
+  historical examples grant no authority to add or shut down another VM.
+  Never target the hypervisor or the AAP running the job.
 
 Each play is limited to its group (`<shutdown_host>:&shutdown_windows`), so a
 mistyped or foreign name shuts nothing down and fails the run. The wait runs
@@ -299,12 +303,15 @@ fixed expiry (user decision 2026-11-24). VMs that already existed are skipped (t
 because the rearm count is limited (6 left on the 2022 image, 1 on the 2025
 image). The activation stays in stage 2.
 
-It needs from the deployer's execution environment (to verify at the first
-deploy): `ansible.windows` (WinRM connection, facts), `redhat.rhel_system_roles`
+It needs from the deployer's execution environment: `ansible.windows`
+(WinRM connection, facts), `redhat.rhel_system_roles`
 (network role), `community.libvirt` (the AAP VM's address, the `windows_vm`
 role), Python `pywinrm`,
 an SSH client. `collections/requirements.yml`
 lists the same pins; the AAP project sync installs it for the job templates.
+The recorded complete runs exercised these dependencies; the former
+first-deploy qualification is historical. Check a changed runtime against the
+current requirements and the verification limits above before an authorized run.
 
 The deployer must run on the target AAP itself: the OS check at the end
 reaches the isolated hosts through the AAP VM's new NIC.
