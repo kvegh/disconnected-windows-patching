@@ -15,6 +15,49 @@ The old implementation (1.x) was in `archive/` until commit `3b60eaa` and stays 
 The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
 (2026-11-23); the old AD code is in the Git history (`archive/` at `3b60eaa`).
 
+## Continuation and verified state
+
+The published application baseline is **2.4.0**, with matching private
+configuration **1.7.0**. Start with this README, the
+[decision history](design_decisions_history.md) and [remaining work](TODO.md).
+AutoDeploy owns the common `windows_vm` role and use-case deployer; this
+project owns its guest setup, patching flow and cold stage checkpoints. Keep
+both repository pairs available through the existing protected access path.
+Do not duplicate the shared SSH key or Windows base-image password here.
+
+Historical functional evidence now supersedes the December 8 pre-test note:
+
+- November 24: the full snapshot run completed all eight stages on four VMs,
+  with eight snapshots per VM and eight UEFI NVRAM copies. Targeted stage-5
+  and stage-8 reverts reproduced the expected proof reports; switching demos
+  preserved the snapshots and used the VMs' last state.
+- December 5: a fresh infrastructure rebuild completed all eight stages.
+- December 8–9: **2.4.0** through AutoDeploy's shared Windows role completed
+  a fresh deploy and all eight patching stages with snapshots. The proof
+  changed Server 2022 from build 20348.169 to 20348.5020 (KB5082142), Server
+  2025 from 26100.1742 to 26100.32690 (KB5082063), and applications from
+  absent to baseline to upgrade. See the
+  [published cross-project test record](https://github.com/kvegh/aap-autodeploy-configascode/blob/0a80236f32cedaf7bcfec0ab607fc4844a411457/design_decisions_history.md).
+
+These are recorded historical outcomes, not a December 11 live check. The
+latest complete run proves shared-role provisioning and stage creation; it
+does not by itself prove every revert or destroy path after the disk-name
+change. Older activation jobs skipped online activation because the images
+were already licensed; do not treat their success as exercising that branch.
+
+The wider repeat-run/idempotency campaign and formal after-rewrite review
+remain deferred. Successful full runs and targeted reruns do not complete
+either campaign. Generic shutdown/retire work belongs to AutoDeploy; its
+publication does not mean this project's demo switch has migrated or passed
+that wider lifecycle acceptance. The execution-node alternative also stays
+deferred. Continue only the next explicitly authorized scope, with exact
+current target identity and preservation checks. Do not extend old destructive
+scopes or version-bound legal approvals beyond their recorded limits.
+
+Repository documentation and IaC are the continuation baseline. Existing
+protected inputs remain prerequisites; repository-only fresh-agent recreation
+has not been verified by this documentation review.
+
 ## Topology
 
 ```

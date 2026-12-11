@@ -1,5 +1,50 @@
 # Design decisions history
 
+## Reconcile continuation evidence and cross-project boundaries — 2026-12-11 18:17:08 CET
+
+Documentation-only reconciliation authorized by the user on December 11;
+recording time above, original decision times below. No new architecture,
+code, version, deployment, license acceptance or test campaign is selected.
+The alternative of copying chat/task history into Git was excluded: retain
+only the facts needed to continue using the owning repositories.
+
+Derived from the published AutoDeploy test record at
+`0a80236f32cedaf7bcfec0ab607fc4844a411457` and the existing shared-role
+implementation `d294e9a168315a1e1bde64812098c9c4f32015e0`:
+
+- The December 8–9 fresh deploy and complete eight-stage patching run used
+  Windows 2.4.0 with the shared `windows_vm` role. This supersedes the
+  December 8 entry's then-current “not tested” status for provisioning,
+  isolated connectivity and stage creation. It does not establish all newer
+  revert/destroy cases or a present live environment state.
+- Earlier November 24 snapshot and targeted revert evidence remains relevant
+  to the cold-checkpoint design, but predates the 2.4.0 disk-name change.
+  The December 5 complete rebuild is another historical full-run outcome;
+  these are individual run proofs, not a multi-cycle idempotency campaign.
+- AutoDeploy owns generic provisioning/lifecycle code; this project retains
+  guest setup and its stage workflow. Shared-role changes must remain
+  compatible with consumers or adapt them together (approved December 8).
+  Keep current private VM definitions and shared credential references; do
+  not recreate archived project-owned provisioning layers.
+- The user deferred the broad rewritten-project repeat-run review
+  (December 4) and formal after-rewrite reviews (December 7). They remain
+  separate from narrow passing tests. Generic lifecycle publication is not
+  evidence of this demo switch's migration or wider Windows lifecycle tests.
+- Existing version-specific legal/input boundaries and preservation of
+  unrelated VMs, network, base images and the orchestrating AAP remain in
+  force. Historical permission receipts are evidence, not new authority.
+
+The existing November 27 snapshot shutdown retry finding remains in current
+source; only the demo-switch task received that historical correction. The
+existing TODO now surfaces that remaining limitation without a code fix.
+
+README and the existing TODO now distinguish demonstrated behavior from
+remaining checks. The review examined relevant accessible native Codex/Claude
+project history and Beads, reconciled against current published source; it is
+not a full history archive, formal code review or fresh-agent recreation test.
+Implementation references above identify prior executable changes; this entry
+itself makes no executable change.
+
 ## Windows VMs from AutoDeploy's shared windows_vm role (2.4.0) — 2026-12-08 13:50 CET
 
 User decisions (2026-12-08 CET, in chat; recorded in AutoDeploy `design_decisions_history.md`, "Shared Windows VM role for all Windows VMs", "Shared VM roles: detailed decisions", "Shared RHEL and Windows VM roles implemented", private "Address plan per project"):
