@@ -1,5 +1,29 @@
 # Design decisions history
 
+## Correct stale shutdown and first-deploy entrypoints — 2026-12-11 18:26:50 CET
+
+The repository-only reader found that the earlier continuation update left
+contradictory text in this README's detailed operating sections. Correction
+`b3e2b512529d10399e7622dd62dfca3d184c9c41` is documentation only; the
+application remains 2.4.0, with no runtime or configuration change.
+
+The owning private configuration at
+`643412de19d68c34fee1d62da3c9e34df9e35774` declares `shutdown_linux` with
+no hosts and excludes the monitoring system from shutdown. The public README
+now states that empty configured target set rather than naming historical
+possible targets. Future target selection still follows owning CaC and actual
+operational authority; the old examples authorize no additional VM operation.
+The alternative of retaining those examples as current targets was rejected
+because it contradicted current configuration.
+
+The dependency paragraph's old “verify at first deploy” qualifier is also
+superseded by the recorded complete runs. Current requirements and runtime-
+change verification remain necessary; this correction claims no new test.
+Checked the exact private group declaration, recorded full-run evidence,
+Markdown file scope, relative links, whitespace and added-public-text privacy.
+The correction does not change the remaining lifecycle/activation limits or
+complete a fresh-agent recreation test.
+
 ## Reconcile continuation evidence and cross-project boundaries — 2026-12-11 18:17:08 CET
 
 Documentation-only reconciliation authorized by the user on December 11;
