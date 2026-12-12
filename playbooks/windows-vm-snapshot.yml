@@ -9,14 +9,16 @@
 # Create: the VMs must already be shut off (always a cold snapshot; the
 # workflow runs AutoDeploy's generic "AutoDeploy - Shutdown VMs" in front of
 # every snapshot node). A VM still running fails the run before any snapshot.
-# Then take an external disk-only snapshot (libvirt writes a new overlay
-# file, the VM continues on it), copy the UEFI VM's NVRAM next to it, start
-# the VMs, wait for WinRM.
+# Then, for each VM without the stage snapshot, copy the UEFI VM's NVRAM and
+# take an external disk-only snapshot (libvirt writes a new overlay file, the
+# VM continues on it); start the VMs, wait for WinRM.
 # libvirt does not capture the NVRAM in an offline external snapshot; the copy
 # keeps firmware variables (Secure Boot updates of later patches) in step with
 # the disk.
 # Revert: power off, revert to the snapshot, restore the NVRAM copy, start.
-# Rerunnable: an existing overlay file of the stage is not taken again.
+# Rerunnable: a VM whose libvirt snapshot list already has the stage is
+# skipped. The overlay file is no guard: a revert deletes the overlay the VM
+# ran on, while the snapshot metadata stays.
 
 - name: Snapshot or revert the Windows VMs
   hosts: hypervisor
@@ -28,6 +30,10 @@
     # Group windows_uefi: VMs with UEFI firmware; each carries its libvirt
     # NVRAM file as windows_nvram_file.
     snapshot_nvram_vms: "{{ groups['windows_uefi'] | default([]) }}"
+    # VMs without the stage snapshot in libvirt (read by the list task below).
+    snapshot_missing: >-
+      {{ snapshot_list.results | rejectattr('stdout_lines', 'contains', snapshot_stage)
+         | map(attribute='item') | list }}
   tasks:
     - name: Power the Windows VMs off before the revert
       ansible.builtin.command:
@@ -56,6 +62,25 @@
         - snapshot_action == 'create'
         - windows_vms | intersect(snapshot_running.stdout_lines) | length > 0
 
+    # Read-only, so it runs for revert too and the create loops need no guard.
+    - name: List the snapshots of the Windows VMs
+      ansible.builtin.command:
+        argv: [virsh, snapshot-list, --name, "{{ item }}"]
+      loop: "{{ windows_vms }}"
+      register: snapshot_list
+      changed_when: false
+
+    # Before the snapshot: the shut-off VM's NVRAM is the same either way, and
+    # after a failed snapshot the VM is still missing, so a rerun copies again.
+    - name: Copy the NVRAM of the UEFI VMs next to the snapshot
+      ansible.builtin.copy:
+        src: "{{ hostvars[item].windows_nvram_file }}"
+        dest: "{{ windows_vm_dir }}/{{ item }}-{{ snapshot_stage }}.nvram"
+        remote_src: true
+        mode: preserve
+      loop: "{{ snapshot_nvram_vms | intersect(snapshot_missing) }}"
+      when: snapshot_action == 'create'
+
     # sda: the disk is attached on the SATA bus (see aap-infra.yml).
     - name: Take the disk-only snapshot
       ansible.builtin.command:
@@ -68,18 +93,8 @@
           - --atomic
           - --diskspec
           - "sda,file={{ windows_vm_dir }}/{{ item }}-{{ snapshot_stage }}.qcow2"
-        creates: "{{ windows_vm_dir }}/{{ item }}-{{ snapshot_stage }}.qcow2"
-      loop: "{{ windows_vms }}"
-      when: snapshot_action == 'create'
-
-    - name: Copy the NVRAM of the UEFI VMs next to the snapshot
-      ansible.builtin.copy:
-        src: "{{ hostvars[item].windows_nvram_file }}"
-        dest: "{{ windows_vm_dir }}/{{ item }}-{{ snapshot_stage }}.nvram"
-        remote_src: true
-        force: false
-        mode: preserve
-      loop: "{{ snapshot_nvram_vms }}"
+      loop: "{{ snapshot_missing }}"
+      changed_when: true
       when: snapshot_action == 'create'
 
     - name: Revert the disks to the snapshot

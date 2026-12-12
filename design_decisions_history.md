@@ -1,5 +1,37 @@
 # Design decisions history
 
+## 2026-12-12 19:55 (CET): snapshot create checks libvirt's snapshot list, version 2.6.1
+
+User approval (Karoly Vegh, 2026-12-12 CET, in chat; Beads bead-wd-0gdr):
+"Okay fix it. But lean and CaC. New style."
+
+Evidence (main test AAP aap27-v39, hypervisor hactar-ng): job 165 created
+`stage-1-OS-install` (19:32), job 171 "Disconnected Windows - switch patching
+stage" reverted to it (19:33). libvirt deleted the overlay
+`<vm>-stage-1-OS-install.qcow2` the VMs ran on (no later snapshot built on
+it); the snapshot metadata stayed. Job 188 "AutoDeploy - Shutdown VMs" (ok)
+and job 192 "Disconnected Windows - Snapshot VMs" create `stage-1-OS-install`
+(19:43) then failed on all four VMs: the `creates:` file guard was missing,
+so `virsh snapshot-create-as` ran again: "error: operation failed: domain
+moment stage-1-OS-install already exists".
+
+Change in `playbooks/windows-vm-snapshot.yml`:
+- New task "List the snapshots of the Windows VMs" (`virsh snapshot-list
+  --name <vm>`, `changed_when: false`); it also runs for revert (read-only),
+  so the create loops need no extra guard. Play var `snapshot_missing`: the
+  VMs whose list lacks `snapshot_stage`.
+- Take the snapshot only for `snapshot_missing`; `creates:` removed.
+- NVRAM copy only for UEFI VMs in `snapshot_missing`, now before the
+  snapshot and without `force: false` (a stale copy of a deleted snapshot is
+  overwritten; after a failed snapshot the rerun copies again).
+- Revert unchanged. No change to the private configuration (job templates
+  and surveys unchanged).
+
+Agent choice (routine): `virsh snapshot-list` over a module, because
+community.libvirt 2.4.0 (pinned) has no snapshot module (virt, virt_net,
+virt_pool, virt_volume, virt_secret, virt_install, virt_cloud_instance);
+consistent with the playbook's other `virsh` calls.
+
 ## 2026-12-12 18:03 (CET): always cold stage snapshots, no quick run, version 2.6.0
 
 User decisions (Karoly Vegh, 2026-12-12 CET, in chat; Beads bead-wd-j639):

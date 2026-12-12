@@ -17,8 +17,10 @@ The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
 
 ## Continuation and verified state
 
-The published application baseline is **2.6.0**, with matching private
-configuration **1.10.0**. 2.6.0 makes every stage snapshot cold through
+The published application baseline is **2.6.1**, with matching private
+configuration **1.10.0**. 2.6.1 decides in the snapshot create from libvirt's
+snapshot list whether a VM already has the stage, so a create after a revert
+is a no-op instead of failing (user approval 2026-12-12). 2.6.0 makes every stage snapshot cold through
 AutoDeploy's generic "AutoDeploy - Shutdown VMs" and removes the quick run
 without snapshots (user decisions 2026-12-12). 2.5.0 changes the demo switch to AutoDeploy's
 generic shutdown (see below); 2.5.4 removes the use case's own shutdown and
@@ -116,6 +118,9 @@ playbook itself shuts nothing down: a VM still running fails the run before
 any snapshot is taken ("Shut the VMs down first with the job template
 AutoDeploy - Shutdown VMs."). The standalone job template **Disconnected
 Windows - Snapshot VMs** with `create` needs the same shutdown first.
+A VM whose libvirt snapshot list already has the stage is skipped (its NVRAM
+is not copied again), so create is rerunnable, also after a revert: the
+revert deletes the overlay file the VM ran on, the snapshot itself stays.
 
 | Stage | Work | Playbooks | Snapshot |
 |---|---|---|---|
