@@ -1,5 +1,11 @@
 # Design decisions history
 
+## 2026-12-12 (CET): demo AAP target per demo, version 2.5.2
+
+User clarification 2026-12-12 (CET), supersedes the 2.5.1 wording: only the
+Active Directory demo needs the current guest/secondary AAP; the Windows
+patching demo can run on either the primary or the guest AAP.
+
 ## 2026-12-12 (CET): demo target is the current guest AAP, version 2.5.1
 
 User decision 2026-12-12 (CET): in demo mode the target is always the current
