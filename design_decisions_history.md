@@ -1,5 +1,14 @@
 # Design decisions history
 
+## 2026-12-12 (CET): no separate AD guest AAP, version 2.5.3
+
+User decisions 2026-12-12 (CET): Active Directory logins and local users work
+side by side in one AAP (tested on the main AAP, AD use case deployed there),
+so the AD demo no longer needs a separate guest AAP. AAP-ActiveDirectory stays
+a separate use case; this repository does not bundle its job templates (the
+patching demo does not use AD). `AGENTS.md`: all demos target the main AAP.
+Supersedes the 2.5.1/2.5.2 target wording.
+
 ## 2026-12-12 (CET): demo AAP target per demo, version 2.5.2
 
 User clarification 2026-12-12 (CET), supersedes the 2.5.1 wording: only the

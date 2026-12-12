@@ -35,11 +35,10 @@ switches with the exact phrases `demo mode on` and `demo mode off`.
 
 ### 3. Targets, approval and scope
 
-- AAP target: the Active Directory demo needs the current guest/secondary AAP
-  (the newest fully configured test instance built by AutoDeploy; determine it
-  fresh, because test instances are retired and rebuilt). The Windows patching
-  demo can run on either the primary or the guest AAP; use the one the user
-  names.
+- AAP target: all demos run on the main AAP (the first AAP AutoDeploy sets
+  up; determine it fresh, because test instances are retired and rebuilt),
+  never on production. The Active Directory demo is its own use case
+  (`kvegh/AAP-ActiveDirectory`) and no longer needs a separate guest AAP.
 - Repositories the user asks to set up in demo mode are created **public**.
   They contain generic code only: no hostnames, IP addresses, credentials or
   other environment-specific values.
