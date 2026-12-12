@@ -1,6 +1,6 @@
 # Disconnected Windows patching with AAP
 
-Version 2.5.3. Ansible Automation Platform (AAP) patches Windows servers in a
+Version 2.5.4. Ansible Automation Platform (AAP) patches Windows servers in a
 network without Internet access: Microsoft updates and application packages
 are fetched on the connected side, exported, pulled into the isolated side and
 installed from there only. Windows updates go through WSUS, applications
@@ -17,9 +17,12 @@ The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
 
 ## Continuation and verified state
 
-The published application baseline is **2.5.0**, with matching private
-configuration **1.8.0**. 2.5.0 only changes the demo switch to AutoDeploy's
-generic shutdown (see below); it is not applied to an AAP and not tested yet. Start with this README, the
+The published application baseline is **2.5.4**, with matching private
+configuration **1.9.0**. 2.5.0 changes the demo switch to AutoDeploy's
+generic shutdown (see below); 2.5.4 removes the use case's own shutdown and
+destroy playbooks, replaced by AutoDeploy's generic "AutoDeploy - Shutdown
+VMs" and "AutoDeploy - Retire VMs". Neither is applied to an AAP or tested
+yet. Start with this README, the
 [decision history](design_decisions_history.md) and [remaining work](TODO.md).
 AutoDeploy owns the common `windows_vm` role and use-case deployer; this
 project owns its guest setup, patching flow and cold stage checkpoints. Keep
@@ -202,35 +205,14 @@ hypervisor fails the run. The AAP running this use case stays on. The AD demo
 VM names to start are the inventory variable `demo_switch_ad_vms` of the
 -secrets repository.
 
-### Shutting a single VM down
+### Shutting down and retiring VMs
 
-Two job templates shut one VM down from inside the guest, for VMs whose ACPI
-power button is not reliable (the AD domain controller) and for a clean
-shutdown before maintenance. Survey `shutdown_host` (required): the
-inventory host name, which equals the libvirt domain name.
-
-- **Disconnected Windows - Shutdown Windows VM** (`playbooks/shutdown-windows.yml`,
-  credential "Disconnected Windows Managed Hosts"): `shutdown.exe /s /t 5`
-  over WinRM, then waits until WinRM (5986) is closed. Targets the group
-  `shutdown_windows`: the four Windows VMs and win-ad (the domain
-  Administrator has the base image password, AAP-ActiveDirectory 0.1.5).
-- **Disconnected Windows - Shutdown Linux VM** (`playbooks/shutdown-linux.yml`,
-  credential "Disconnected Windows Hypervisor SSH", the automation account
-  with sudo): `shutdown -h +0` in the background over SSH, then waits until
-  SSH is closed. Targets only the group `shutdown_linux`; the current private
-  configuration leaves that group empty, so no Linux VM is selected. The
-  monitoring system is excluded. Future target selection must follow the
-  owning private configuration and existing operational authorization;
-  historical examples grant no authority to add or shut down another VM.
-  Never target the hypervisor or the AAP running the job.
-
-Each play is limited to its group (`<shutdown_host>:&shutdown_windows`), so a
-mistyped or foreign name shuts nothing down and fails the run. The wait runs
-on the job's localhost against the closed port: a job template carries one
-machine credential, so no hypervisor login is needed for it. A closed port
-means the guest has stopped its services; it is not libvirt's "shut off"
-state, which follows within seconds. A VM that is already off fails as
-unreachable.
+The use case has no shutdown or destroy job templates of its own (removed in
+2.5.4 / private 1.9.0). AutoDeploy's base content provides "AutoDeploy -
+Shutdown VMs" (guest shutdown over WinRM or SSH, then ACPI, then power off)
+and "AutoDeploy - Retire VMs" (power off, remove disks, NVRAM, stage
+snapshot files `<name>-*` and DHCP entries); both read the VM list of the
+use case from the AutoDeploy use case catalog.
 
 `demo-with-aap/` is a browser walkthrough of the stages
 ([published page](https://kvegh.github.io/disconnected-windows-patching/demo-with-aap/)).
@@ -330,16 +312,17 @@ custom credential type "Nexus admin" and the credentials, inventory, project
 `yes`). The workflow starts with the snapshot `stage-1-OS-install` of the VMs
 the infra node created and ends with `stage-8-apps-upgraded`.
 
-**Disconnected Windows - Destroy VMs** removes the four VMs with all their
-snapshots and files (`<name>.qcow2`, `<name>-<stage>.qcow2`,
-`<name>-<stage>.nvram`; not the network, its DHCP entries, the AAP NIC or
-the base images); the infra node creates them again.
+**AutoDeploy - Retire VMs** (AutoDeploy base content, use case
+`Disconnected Windows`) removes the four VMs with all their snapshots and
+files (`<name>.qcow2`, `<name>-<stage>.qcow2`, `<name>-<stage>.nvram`); the
+infra node creates them again.
 
 ## Automated functional tests
 
 The end-to-end test is the workflow itself, run on freshly created VMs:
 
-1. Destroy VMs (if VMs exist), then the deployer's infra node (`aap-infra.yml`).
+1. AutoDeploy - Retire VMs (if VMs exist), then the deployer's infra node
+   (`aap-infra.yml`).
 2. Workflow **Disconnected Windows - Deploy and test** with
    `take_snapshots: no` for a quick functional run, or `yes` for the final run
    that leaves the eight demo snapshots.
@@ -401,8 +384,6 @@ Set in the -secrets repository (AAP inventory variables of
   dependency, `sha512`).
 - Patching and proof: `windows_update_reboot_timeout`,
   `windows_update_failed_retries`, `proof_dir`, `snapshot_shutdown_retries`.
-- Shutdown job templates: `shutdown_wait_timeout`; groups `shutdown_windows`
-  and `shutdown_linux`.
 
 ## Agent instructions
 

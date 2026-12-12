@@ -25,6 +25,9 @@
   vault reads both use case repositories, then one switch in each direction.
   Check there that the managed VMs on the isolated network are reached over
   WinRM by the AutoDeploy job; if not, they fall through to ACPI/power off.
+  The same apply removes the shutdown and destroy job templates (2.5.4 /
+  private 1.9.0, `state: absent`); retire is then "AutoDeploy - Retire VMs",
+  also untested for this use case.
 - **Snapshot shutdown retry finding** (existing November 27 history):
   `playbooks/windows-vm-snapshot.yml` still uses the older `failed_when`
   condition in its shutdown wait. The demo-switch correction did not change

@@ -1,5 +1,22 @@
 # Design decisions history
 
+## 2026-12-12 17:50 (CET): shutdown and destroy playbooks removed, version 2.5.4
+
+Follows the user decision of 2026-12-09 (CET; Beads bead-wd-4gak): one
+generic, OS-specific escalating "AutoDeploy - Shutdown VMs" and one generic
+"AutoDeploy - Retire VMs" from AutoDeploy's base content replace the
+projects' own shutdown and destroy jobs. User approval "go" (2026-12-12,
+bead bead-wd-jl2b). Private 1.9.0 sets the job templates "Disconnected
+Windows - Shutdown Windows VM", "- Shutdown Linux VM" and "- Destroy VMs",
+the groups `shutdown_windows`/`shutdown_linux` and the host win-ad to
+`state: absent`.
+
+Change: `playbooks/shutdown-windows.yml`, `playbooks/shutdown-linux.yml` and
+`playbooks/windows-vms-destroy.yml` removed; README (shutdown/retire section,
+AAP content, test sequence, inventory variables) and TODO updated. Checked
+before removal: no other playbook, private job template or workflow, README
+or TODO used them. Not applied to any AAP, not tested.
+
 ## 2026-12-12 (CET): no separate AD guest AAP, version 2.5.3
 
 User decisions 2026-12-12 (CET): Active Directory logins and local users work
