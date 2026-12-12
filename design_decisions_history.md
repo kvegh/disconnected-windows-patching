@@ -1,5 +1,49 @@
 # Design decisions history
 
+## 2026-12-12 18:03 (CET): always cold stage snapshots, no quick run, version 2.6.0
+
+User decisions (Karoly Vegh, 2026-12-12 CET, in chat; Beads bead-wd-j639):
+"we will remove quick runs and always do cold snapshots", combined with the
+earlier decision of the same day that the stage snapshots shut the VMs down
+with AutoDeploy's generic "AutoDeploy - Shutdown VMs" (closes the open point
+"Snapshot shutdown on AutoDeploy's generic shutdown?" of the 2.5.5 entry).
+Matches private 1.10.0.
+
+Change in `playbooks/windows-vm-snapshot.yml`:
+- Removed the quick-run skip (`meta: end_play` on `not take_snapshots`) and
+  the variable `take_snapshots`.
+- Create path: removed "Shut the Windows VMs down" and the ACPI retry loop
+  "Wait until every Windows VM is shut off" (it pressed the button on every
+  retry). Instead one `virsh list --name --state-running` and a `fail` with
+  "Shut the VMs down first with the job template AutoDeploy - Shutdown VMs."
+  plus the still running VMs, before any snapshot. Snapshot, NVRAM copy,
+  start and WinRM wait unchanged. Agent choice (routine): `virsh list` over
+  `community.libvirt.virt`, consistent with the playbook's other `virsh`
+  calls and without a libvirt Python binding on the hypervisor.
+- Revert path unchanged (`virsh destroy`, revert, NVRAM restore, start); the
+  shut-off check runs only for create.
+- `snapshot_shutdown_retries` no longer read anywhere (removed from the
+  private inventory).
+
+Private 1.10.0: workflow "Disconnected Windows - Deploy and test" without
+survey (`survey_enabled: false`, `survey_spec: {}` so the apply removes the
+live survey); nodes `shutdown-1` to `shutdown-8` ("AutoDeploy - Shutdown
+VMs", extra_data `usecase_name: Disconnected Windows`, `usecase_vm_names:
+all`, format of the demo switch workflows) in front of `snapshot-1` to
+`snapshot-8`; the previous node links to the shutdown node on success, the
+shutdown node to the snapshot node on success; `shutdown-1` is the new
+root. The use case's catalog VMs (`windows_infra_vms`) are exactly the four
+snapshot VMs.
+
+AGENT CHOICE S1 (not yet explicitly confirmed by the user; change on
+request): the standalone job template "Disconnected Windows - Snapshot VMs"
+keeps `create` in its survey; its description and survey text say that the
+VMs must be shut down first with "AutoDeploy - Shutdown VMs". Alternative:
+drop `create` from the survey (revert only).
+
+Checks: `ansible-playbook --syntax-check`, YAML parse of all changed files.
+Not applied to any AAP, not run on the hypervisor.
+
 ## 2026-12-12 17:46 (CET): snapshot shutdown wait fails when a VM stays on, version 2.5.5
 
 User approval "yes" (2026-12-12, CET; Beads bead-wd-j639): apply the

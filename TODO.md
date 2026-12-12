@@ -28,9 +28,9 @@
   The same apply removes the shutdown and destroy job templates (2.5.4 /
   private 1.9.0, `state: absent`); retire is then "AutoDeploy - Retire VMs",
   also untested for this use case.
-- **Snapshot shutdown on AutoDeploy's generic shutdown?** (observation,
-  2026-12-12): `playbooks/windows-vm-snapshot.yml` still presses the ACPI
-  button with its own `virsh shutdown` loop, not "AutoDeploy - Shutdown VMs"
-  (user decision 2026-12-09). Since 2.5.5 the loop fails visibly after its
-  retries; whether the stage snapshots should use the generic shutdown is an
-  open user decision.
+- **Apply and test the cold stage snapshots** (2.6.0 / private 1.10.0, user
+  decisions 2026-12-12): "AutoDeploy - Shutdown VMs" before every snapshot
+  node, no quick run. Not applied to any AAP yet: needs a "Deploy UseCase AAP
+  content" run (per-run approval), then one full Deploy and test run. Check
+  there that the managed VMs are shut off within the generic job's escalation
+  and that each snapshot node passes its shut-off check.

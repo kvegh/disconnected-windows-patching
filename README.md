@@ -1,6 +1,6 @@
 # Disconnected Windows patching with AAP
 
-Version 2.5.5. Ansible Automation Platform (AAP) patches Windows servers in a
+Version 2.6.0. Ansible Automation Platform (AAP) patches Windows servers in a
 network without Internet access: Microsoft updates and application packages
 are fetched on the connected side, exported, pulled into the isolated side and
 installed from there only. Windows updates go through WSUS, applications
@@ -17,12 +17,14 @@ The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
 
 ## Continuation and verified state
 
-The published application baseline is **2.5.5**, with matching private
-configuration **1.9.0** (2.5.5 changes only the snapshot shutdown wait). 2.5.0 changes the demo switch to AutoDeploy's
+The published application baseline is **2.6.0**, with matching private
+configuration **1.10.0**. 2.6.0 makes every stage snapshot cold through
+AutoDeploy's generic "AutoDeploy - Shutdown VMs" and removes the quick run
+without snapshots (user decisions 2026-12-12). 2.5.0 changes the demo switch to AutoDeploy's
 generic shutdown (see below); 2.5.4 removes the use case's own shutdown and
 destroy playbooks, replaced by AutoDeploy's generic "AutoDeploy - Shutdown
-VMs" and "AutoDeploy - Retire VMs". Neither is applied to an AAP or tested
-yet. Start with this README, the
+VMs" and "AutoDeploy - Retire VMs". None of these is applied to an AAP or
+tested yet. Start with this README, the
 [decision history](design_decisions_history.md) and [remaining work](TODO.md).
 AutoDeploy owns the common `windows_vm` role and use-case deployer; this
 project owns its guest setup, patching flow and cold stage checkpoints. Keep
@@ -106,11 +108,14 @@ a real disconnected site:
 
 The workflow runs the stages in order. After each stage all four VMs are shut
 down and get a cold, disk-only snapshot with the same name; a demo starts by
-reverting to one of them. The shutdown presses the ACPI power button until
-each VM is off: Windows only wakes the display on the first press when the
-display has been idle-off (after 10 minutes). A VM still running after
-`snapshot_shutdown_retries` presses (10 s apart) fails the run before any
-snapshot is taken.
+reverting to one of them. Every snapshot is cold; there is no run without
+snapshots. In front of each snapshot node the workflow runs AutoDeploy's
+generic **AutoDeploy - Shutdown VMs** (use case `Disconnected Windows`, VMs
+`all`: guest shutdown over WinRM, then ACPI, then power off). The snapshot
+playbook itself shuts nothing down: a VM still running fails the run before
+any snapshot is taken ("Shut the VMs down first with the job template
+AutoDeploy - Shutdown VMs."). The standalone job template **Disconnected
+Windows - Snapshot VMs** with `create` needs the same shutdown first.
 
 | Stage | Work | Playbooks | Snapshot |
 |---|---|---|---|
@@ -310,9 +315,11 @@ reaches the isolated hosts through the AAP VM's new NIC.
 The deployer's content node applies `aap-content/` of the -secrets repository:
 custom credential type "Nexus admin" and the credentials, inventory, project
 (this repository), job templates and the workflow
-**Disconnected Windows - Deploy and test** (survey `take_snapshots`, default
-`yes`). The workflow starts with the snapshot `stage-1-OS-install` of the VMs
-the infra node created and ends with `stage-8-apps-upgraded`.
+**Disconnected Windows - Deploy and test** (no survey). The workflow starts
+with the shutdown and the snapshot `stage-1-OS-install` of the VMs the infra
+node created and ends with `stage-8-apps-upgraded`; every snapshot node is
+preceded by "AutoDeploy - Shutdown VMs" (AutoDeploy base content of the
+AAP).
 
 **AutoDeploy - Retire VMs** (AutoDeploy base content, use case
 `Disconnected Windows`) removes the four VMs with all their snapshots and
@@ -325,9 +332,8 @@ The end-to-end test is the workflow itself, run on freshly created VMs:
 
 1. AutoDeploy - Retire VMs (if VMs exist), then the deployer's infra node
    (`aap-infra.yml`).
-2. Workflow **Disconnected Windows - Deploy and test** with
-   `take_snapshots: no` for a quick functional run, or `yes` for the final run
-   that leaves the eight demo snapshots.
+2. Workflow **Disconnected Windows - Deploy and test**; every run leaves the
+   eight cold demo snapshots.
 
 What it verifies:
 
@@ -385,7 +391,7 @@ Set in the -secrets repository (AAP inventory variables of
   `chocolatey_packages` (`id`, `version`, `track` baseline | upgrade |
   dependency, `sha512`).
 - Patching and proof: `windows_update_reboot_timeout`,
-  `windows_update_failed_retries`, `proof_dir`, `snapshot_shutdown_retries`.
+  `windows_update_failed_retries`, `proof_dir`.
 
 ## Agent instructions
 

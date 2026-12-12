@@ -5,13 +5,13 @@
 # Variables (workflow node or launch):
 #   snapshot_stage    stage name, for example stage-2-basics-repos
 #   snapshot_action   create (default) or revert
-#   take_snapshots    workflow survey: "no" skips create (full test run
-#                     without snapshots); revert ignores it
 #
-# Create: shut every VM down (ACPI power button, pressed until all are off),
-# take an external disk-only snapshot (libvirt writes a new overlay file, the
-# VM continues on it), copy the UEFI VM's NVRAM next to it, start the VMs,
-# wait for WinRM.
+# Create: the VMs must already be shut off (always a cold snapshot; the
+# workflow runs AutoDeploy's generic "AutoDeploy - Shutdown VMs" in front of
+# every snapshot node). A VM still running fails the run before any snapshot.
+# Then take an external disk-only snapshot (libvirt writes a new overlay
+# file, the VM continues on it), copy the UEFI VM's NVRAM next to it, start
+# the VMs, wait for WinRM.
 # libvirt does not capture the NVRAM in an offline external snapshot; the copy
 # keeps firmware variables (Secure Boot updates of later patches) in step with
 # the disk.
@@ -29,23 +29,6 @@
     # NVRAM file as windows_nvram_file.
     snapshot_nvram_vms: "{{ groups['windows_uefi'] | default([]) }}"
   tasks:
-    # | bool: AAP passes extra vars tagged !unsafe, and ansible-core 2.20
-    # loads !unsafe 'no' as the boolean false, not as the string.
-    - name: Skip the snapshot when the workflow runs without snapshots
-      ansible.builtin.meta: end_play
-      when:
-        - snapshot_action == 'create'
-        - not take_snapshots | default(true) | bool
-
-    - name: Shut the Windows VMs down
-      ansible.builtin.command:
-        argv: [virsh, shutdown, "{{ item }}"]
-      loop: "{{ windows_vms }}"
-      register: snapshot_shutdown
-      changed_when: snapshot_shutdown.rc == 0
-      failed_when: snapshot_shutdown.rc != 0 and 'is not running' not in snapshot_shutdown.stderr
-      when: snapshot_action == 'create'
-
     - name: Power the Windows VMs off before the revert
       ansible.builtin.command:
         argv: [virsh, destroy, "{{ item }}"]
@@ -55,22 +38,23 @@
       failed_when: snapshot_destroy.rc != 0 and 'is not running' not in snapshot_destroy.stderr
       when: snapshot_action == 'revert'
 
-    # Windows only wakes the display on a power button press while the
-    # display is off (idle for 10 minutes), so the button is pressed again
-    # until virsh reports the VM as not running. failed_when names the
-    # success condition: a VM still running after the last retry fails the
-    # run before any snapshot (a failed_when that is false on rc 0 would hide
-    # the exhausted retries).
-    - name: Wait until every Windows VM is shut off
+    # No shutdown here: "AutoDeploy - Shutdown VMs" (guest shutdown, ACPI,
+    # power off) runs before every snapshot; this only checks its result.
+    - name: List the running VMs
       ansible.builtin.command:
-        argv: [virsh, shutdown, "{{ item }}"]
-      loop: "{{ windows_vms }}"
-      register: snapshot_state
-      until: "'is not running' in snapshot_state.stderr"
-      retries: "{{ snapshot_shutdown_retries }}"
-      delay: 10
+        argv: [virsh, list, --name, --state-running]
+      register: snapshot_running
       changed_when: false
-      failed_when: "'is not running' not in snapshot_state.stderr"
+      when: snapshot_action == 'create'
+
+    - name: Fail when a Windows VM is still running
+      ansible.builtin.fail:
+        msg: >-
+          Shut the VMs down first with the job template AutoDeploy - Shutdown VMs.
+          Still running: {{ windows_vms | intersect(snapshot_running.stdout_lines) | join(', ') }}
+      when:
+        - snapshot_action == 'create'
+        - windows_vms | intersect(snapshot_running.stdout_lines) | length > 0
 
     # sda: the disk is attached on the SATA bus (see aap-infra.yml).
     - name: Take the disk-only snapshot
