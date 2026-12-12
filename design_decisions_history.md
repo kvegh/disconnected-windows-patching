@@ -32,6 +32,14 @@ community.libvirt 2.4.0 (pinned) has no snapshot module (virt, virt_net,
 virt_pool, virt_volume, virt_secret, virt_install, virt_cloud_instance);
 consistent with the playbook's other `virsh` calls.
 
+Verified on aap27-v39 (project sync 206 at 4a4b893, 2026-12-12 19:46-19:51
+CET): job 207 "AutoDeploy - Shutdown VMs" ok; job 211 "Disconnected Windows
+- Snapshot VMs" create `stage-1-OS-install` ok, every VM listed the stage,
+NVRAM copy and snapshot skipped, VMs started, WinRM answered. Revert then
+create: job 216 "Disconnected Windows - switch patching stage"
+`stage-1-OS-install` ok, job 221 shutdown ok, job 225 create ok as the same
+no-op, WinRM answered. `ansible-playbook --syntax-check` passed.
+
 ## 2026-12-12 18:03 (CET): always cold stage snapshots, no quick run, version 2.6.0
 
 User decisions (Karoly Vegh, 2026-12-12 CET, in chat; Beads bead-wd-j639):
