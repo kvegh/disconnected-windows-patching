@@ -1,5 +1,29 @@
 # Design decisions history
 
+## 2026-12-12 17:46 (CET): snapshot shutdown wait fails when a VM stays on, version 2.5.5
+
+User approval "yes" (2026-12-12, CET; Beads bead-wd-j639): apply the
+2026-11-27 demo-switch fix (`4f2713a`, 2.3.1) to the snapshot playbook. The
+wait loop "Wait until every Windows VM is shut off" in
+`playbooks/windows-vm-snapshot.yml` had `failed_when: snapshot_state.rc != 0
+and 'is not running' not in snapshot_state.stderr`, false on every rc 0, so
+it overrode ansible-core's failure after exhausted `until` retries and the
+play went on to snapshot a running VM (finding recorded in the 2026-11-27
+entry).
+
+Fix: `failed_when: "'is not running' not in snapshot_state.stderr"`, the same
+condition as `until`. Reproduced locally (ansible-core 2.16.19) with the task
+taken from the playbook and a stand-in `virsh`: old condition, VM always rc 0
+"being shutdown": task ok after the retries, snapshot step reached; new
+condition: task fails after the last retry, snapshot step not reached;
+"domain is not running" (rc 1) passes with both. `--syntax-check` passes. The
+revert path is unchanged (VMs are off after `virsh destroy`, the wait passes).
+Not tested on the hypervisor or in AAP.
+
+Not changed (observation): the playbook still shuts down with its own ACPI
+`virsh shutdown` loop, not AutoDeploy's generic "AutoDeploy - Shutdown VMs"
+(user decision 2026-12-09); open point in `TODO.md`.
+
 ## 2026-12-12 17:50 (CET): shutdown and destroy playbooks removed, version 2.5.4
 
 Follows the user decision of 2026-12-09 (CET; Beads bead-wd-4gak): one

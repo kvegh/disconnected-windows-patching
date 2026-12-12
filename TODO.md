@@ -28,9 +28,9 @@
   The same apply removes the shutdown and destroy job templates (2.5.4 /
   private 1.9.0, `state: absent`); retire is then "AutoDeploy - Retire VMs",
   also untested for this use case.
-- **Snapshot shutdown retry finding** (existing November 27 history):
-  `playbooks/windows-vm-snapshot.yml` still uses the older `failed_when`
-  condition in its shutdown wait. The demo-switch correction did not change
-  this task. Its documented retry-exhaustion risk remains unresolved;
-  successful runs do not establish the failure branch. Any correction and
-  focused verification need their own authorized implementation scope.
+- **Snapshot shutdown on AutoDeploy's generic shutdown?** (observation,
+  2026-12-12): `playbooks/windows-vm-snapshot.yml` still presses the ACPI
+  button with its own `virsh shutdown` loop, not "AutoDeploy - Shutdown VMs"
+  (user decision 2026-12-09). Since 2.5.5 the loop fails visibly after its
+  retries; whether the stage snapshots should use the generic shutdown is an
+  open user decision.

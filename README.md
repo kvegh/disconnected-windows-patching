@@ -1,6 +1,6 @@
 # Disconnected Windows patching with AAP
 
-Version 2.5.4. Ansible Automation Platform (AAP) patches Windows servers in a
+Version 2.5.5. Ansible Automation Platform (AAP) patches Windows servers in a
 network without Internet access: Microsoft updates and application packages
 are fetched on the connected side, exported, pulled into the isolated side and
 installed from there only. Windows updates go through WSUS, applications
@@ -17,8 +17,8 @@ The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
 
 ## Continuation and verified state
 
-The published application baseline is **2.5.4**, with matching private
-configuration **1.9.0**. 2.5.0 changes the demo switch to AutoDeploy's
+The published application baseline is **2.5.5**, with matching private
+configuration **1.9.0** (2.5.5 changes only the snapshot shutdown wait). 2.5.0 changes the demo switch to AutoDeploy's
 generic shutdown (see below); 2.5.4 removes the use case's own shutdown and
 destroy playbooks, replaced by AutoDeploy's generic "AutoDeploy - Shutdown
 VMs" and "AutoDeploy - Retire VMs". Neither is applied to an AAP or tested
@@ -108,7 +108,9 @@ The workflow runs the stages in order. After each stage all four VMs are shut
 down and get a cold, disk-only snapshot with the same name; a demo starts by
 reverting to one of them. The shutdown presses the ACPI power button until
 each VM is off: Windows only wakes the display on the first press when the
-display has been idle-off (after 10 minutes).
+display has been idle-off (after 10 minutes). A VM still running after
+`snapshot_shutdown_retries` presses (10 s apart) fails the run before any
+snapshot is taken.
 
 | Stage | Work | Playbooks | Snapshot |
 |---|---|---|---|
