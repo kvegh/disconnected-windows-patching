@@ -1,5 +1,11 @@
 # Design decisions history
 
+## 2026-12-12 (CET): demo target is the current guest AAP, version 2.5.1
+
+User decision 2026-12-12 (CET): in demo mode the target is always the current
+guest/secondary test AAP, never production. `AGENTS.md` names the rule
+instead of a fixed instance, because test instances are retired and rebuilt.
+
 ## Demo switch on AutoDeploy's generic shutdown (2.5.0) — 2026-12-12 07:55 CET
 
 User decision (2026-12-12 CET, in chat; bead bead-wd-j639): "The demo should

@@ -35,8 +35,9 @@ switches with the exact phrases `demo mode on` and `demo mode off`.
 
 ### 3. Targets, approval and scope
 
-- Work only on the test AAP instance the user designates for demos; never on
-  production.
+- Work always on the current guest/secondary test AAP (the newest fully
+  configured test instance built by AutoDeploy); never on production. Determine
+  it fresh for each demo, because test instances are retired and rebuilt.
 - Repositories the user asks to set up in demo mode are created **public**.
   They contain generic code only: no hostnames, IP addresses, credentials or
   other environment-specific values.
