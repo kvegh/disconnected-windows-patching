@@ -1,5 +1,41 @@
 # Design decisions history
 
+## Demo switch on AutoDeploy's generic shutdown (2.5.0) — 2026-12-12 07:55 CET
+
+User decision (2026-12-12 CET, in chat; bead bead-wd-j639): "The demo should
+switch to these new playbooks": the demo switch uses AutoDeploy's generic,
+escalating VM shutdown (public `playbooks/vm-shutdown.yml`, role `libvirt_vm`
+`tasks/shutdown.yml`, user decision 2026-12-09) instead of its own `virsh
+shutdown` loop.
+
+Change: `playbooks/demo-switch.yml` only starts the chosen demo's VMs (the
+shutdown task and the stop list are removed; state check, start and WinRM
+wait unchanged). Private 1.8.0: per direction an AAP workflow under the old
+job template name: node 1 "AutoDeploy - Shutdown VMs" with the survey answers
+as node `extra_data` (`usecase_name` = the other demo's catalog name,
+`Disconnected Windows` or `Active Directory`; `usecase_vm_names: all`), on
+success node 2 the start job template, renamed "Disconnected Windows - start
+Windows Patching VMs" / "- start AD-AAP VMs".
+
+Checked before implementing (read-only, AutoDeploy origin/main public
+`playbooks/tasks/usecase-vms-load.yml`, private
+`aap-content/usecase-deployer/usecase_catalog.yml`): the catalog lists both
+use cases with VM variables (`windows_infra_vms`: the four VMs;
+`ad_infra_vm`: win-ad with a flat ip, which the loader supports); win-ad's
+Administrator has the base image password the generic job logs in with. The
+former AD demo AAP VM aap27-v33 is not a use case VM, but it left
+`demo_switch_ad_vms` with its retirement (private 1.5.3, 2026-12-03), so
+nothing else needs shutting down.
+
+Agent choices: `all` instead of listing VM names (the whole other demo, no
+second VM list in the workflow); the workflows keep the names users start,
+the job templates get new names (old names as `state: absent` entries,
+deleted before the workflows are created); no workflow inventory (the
+AutoDeploy job keeps its own); MINOR version (behaviour of existing
+entry points kept). The 2026-11-27 open point "in-guest shutdown in the demo
+switch" is superseded. The single-VM shutdown job templates are unchanged.
+Not applied to any AAP and not tested.
+
 ## Correct stale shutdown and first-deploy entrypoints — 2026-12-11 18:26:50 CET
 
 The repository-only reader found that the earlier continuation update left

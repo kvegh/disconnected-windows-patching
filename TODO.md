@@ -16,13 +16,15 @@
   passing tests do not authorize or complete either campaign.
 - **Active Directory extension**: moved to `kvegh/AAP-ActiveDirectory`
   (2026-11-23); the old AD code is in the Git history (`archive/` at `3b60eaa`).
-- **In-guest shutdown in the demo switch** (open decision, 2026-11-27): win-ad
-  ignores the ACPI power button; the demo switch now fails visibly instead of
-  starting the patching VMs. A `shutdown.exe` over WinRM inside
-  `playbooks/demo-switch.yml` needs the Windows credential, but its job
-  template carries the hypervisor machine credential (one machine credential
-  per job template). Until decided: run "Shutdown Windows VM" for win-ad
-  first.
+- **Apply and test the demo switch workflows** (2.5.0 / private 1.8.0, user
+  decision 2026-12-12): the switch now runs AutoDeploy's generic "AutoDeploy -
+  Shutdown VMs" (guest shutdown over WinRM, then ACPI, then power off), which
+  replaces the in-guest-shutdown open point of 2026-11-27. Not applied to any
+  AAP yet: needs a "Deploy UseCase AAP content" run (per-run approval) on an
+  AAP whose base content has "AutoDeploy - Shutdown VMs" and whose AutoDeploy
+  vault reads both use case repositories, then one switch in each direction.
+  Check there that the managed VMs on the isolated network are reached over
+  WinRM by the AutoDeploy job; if not, they fall through to ACPI/power off.
 - **Snapshot shutdown retry finding** (existing November 27 history):
   `playbooks/windows-vm-snapshot.yml` still uses the older `failed_when`
   condition in its shutdown wait. The demo-switch correction did not change

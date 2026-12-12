@@ -1,6 +1,6 @@
 # Disconnected Windows patching with AAP
 
-Version 2.4.0. Ansible Automation Platform (AAP) patches Windows servers in a
+Version 2.5.0. Ansible Automation Platform (AAP) patches Windows servers in a
 network without Internet access: Microsoft updates and application packages
 are fetched on the connected side, exported, pulled into the isolated side and
 installed from there only. Windows updates go through WSUS, applications
@@ -17,8 +17,9 @@ The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
 
 ## Continuation and verified state
 
-The published application baseline is **2.4.0**, with matching private
-configuration **1.7.0**. Start with this README, the
+The published application baseline is **2.5.0**, with matching private
+configuration **1.8.0**. 2.5.0 only changes the demo switch to AutoDeploy's
+generic shutdown (see below); it is not applied to an AAP and not tested yet. Start with this README, the
 [decision history](design_decisions_history.md) and [remaining work](TODO.md).
 AutoDeploy owns the common `windows_vm` role and use-case deployer; this
 project owns its guest setup, patching flow and cold stage checkpoints. Keep
@@ -47,9 +48,9 @@ were already licensed; do not treat their success as exercising that branch.
 
 The wider repeat-run/idempotency campaign and formal after-rewrite review
 remain deferred. Successful full runs and targeted reruns do not complete
-either campaign. Generic shutdown/retire work belongs to AutoDeploy; its
-publication does not mean this project's demo switch has migrated or passed
-that wider lifecycle acceptance. The execution-node alternative also stays
+either campaign. Generic shutdown/retire work belongs to AutoDeploy; the demo
+switch uses its shutdown since 2.5.0 (code only, not yet applied or tested),
+which does not mean the wider lifecycle acceptance has passed. The execution-node alternative also stays
 deferred. Continue only the next explicitly authorized scope, with exact
 current target identity and preservation checks. Do not extend old destructive
 scopes or version-bound legal approvals beyond their recorded limits.
@@ -179,23 +180,27 @@ VM disk, a reverted snapshot shows exactly the history up to its stage.
 ### Switching between this demo and the AD demo
 
 The hypervisor (62 GiB RAM) cannot run this demo's four Windows VMs and the
-AAP Active Directory demo's VMs (its AAP VM and domain controller) at once.
-Two job templates on `playbooks/demo-switch.yml` switch between them:
+AAP Active Directory demo's domain controller at once. Two workflows switch
+between them (user decision 2026-12-12):
 
-- **Disconnected Windows - switch demo to AD-AAP** (`demo: ad`) shuts the four
-  Windows VMs down and starts the AD demo VMs;
-- **Disconnected Windows - switch demo to Windows Patching** (`demo: patching`)
-  shuts the AD demo VMs down and starts the four Windows VMs, then waits for
-  WinRM.
+- **Disconnected Windows - switch demo to AD-AAP**: "AutoDeploy - Shutdown
+  VMs" (use case `Disconnected Windows`, VMs `all`), then the job template
+  "Disconnected Windows - start AD-AAP VMs" (`demo: ad`);
+- **Disconnected Windows - switch demo to Windows Patching**: "AutoDeploy -
+  Shutdown VMs" (use case `Active Directory`, VMs `all`), then "Disconnected
+  Windows - start Windows Patching VMs" (`demo: patching`), which also waits
+  for WinRM.
 
-The VMs start with their last state: plain start, never a snapshot revert or
-a recreation. Shutdown presses the ACPI power button until each VM is off
-(as for the snapshots); a VM still running after `snapshot_shutdown_retries`
-presses (10 s apart) fails the run, before any VM is started. VMs already in
-the target state are skipped; a VM that is not defined on the hypervisor fails
-the run. The AAP running this use
-case stays on. The AD demo VM names are the inventory variable
-`demo_switch_ad_vms` of the -secrets repository.
+The shutdown is AutoDeploy's generic, escalating one (from inside the guest
+over WinRM, then ACPI, then power off, at most one minute per step); its job
+template comes from AutoDeploy's base content on every AAP and reads the VM
+lists from the AutoDeploy use case catalog. The start job
+(`playbooks/demo-switch.yml`) runs only after a successful shutdown. The VMs
+start with their last state: plain start, never a snapshot revert or a
+recreation. Running VMs are skipped; a VM that is not defined on the
+hypervisor fails the run. The AAP running this use case stays on. The AD demo
+VM names to start are the inventory variable `demo_switch_ad_vms` of the
+-secrets repository.
 
 ### Shutting a single VM down
 
