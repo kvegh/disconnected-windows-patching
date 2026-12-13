@@ -1,6 +1,6 @@
 # Design decisions history
 
-## Canonical AAP use-case label (2.6.2 / private 1.11.1) — 2026-12-13 10:40:30 CET
+## Canonical AAP use-case label (2.6.2 / private 1.11.2) — 2026-12-13 10:40:30 CET
 
 The user approved `windows_patching` as the sole classification for all active
 owned job templates, workflow templates and the use-case inventory. It
@@ -23,7 +23,8 @@ Label CaC implementation: `99208eb0f15fa1d3eab18b005f7b98dbd3661629`.
 
 
 
-Latest rollout scope: v41 only. Production/main AAP is excluded from all
+Latest label rollout scope: the selected base-configured test AAP only.
+Production/main AAP is excluded from all
 label mutations; no live application is claimed by this source entry.
 
 ## 2026-12-12 19:55 (CET): snapshot create checks libvirt's snapshot list, version 2.6.1

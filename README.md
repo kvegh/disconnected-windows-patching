@@ -33,8 +33,8 @@ separately; this source entry does not claim either has run.
 
 
 
-The authorized label-only rollout target is v41 only. Production/main AAP is
-excluded. This does not deploy missing use cases or launch their workloads.
+The authorized label-only rollout is limited to the selected base-configured
+test AAP. Production/main AAP is excluded. This does not deploy missing use cases or launch their workloads.
 
 ## Continuation and verified state
 
