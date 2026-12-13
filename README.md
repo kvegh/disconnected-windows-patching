@@ -1,6 +1,63 @@
 # Disconnected Windows patching with AAP
 
-Version 2.6.2. Ansible Automation Platform (AAP) patches Windows servers in a
+Source version **2.7.0** (authoritative [`VERSION`](VERSION)) adds deployment-only
+removal receipts and exact shared VM consumer evidence. This is the coordinated
+source delivery from 2.6.2; publication and live acceptance are separate checks.
+No live deployment or cleanup is established by this version/documentation update.
+
+The coordinated **Remove UseCase from AAP** workflow plans first, cleans up
+tracked infrastructure, removes AAP content, reverses AAP configuration, then
+verifies the result. This repository supplies its infrastructure evidence and
+owning reversal behavior; the private CaC and CoP path manage AAP objects/settings.
+Only the last shared VM consumer may retire a proven deployment-created guest.
+That guest is a volatile complete unit, including its later workload data and
+snapshots. Pre-existing/reused VMs, separate workload-created resources and shared
+backend/base images remain preserved. Unknown provenance or later conflicting
+changes block cleanup rather than being guessed away.
+
+Tracked infrastructure writes incomplete provider/UUID/disk/NIC/NVRAM creation
+proof immediately after the shared role returns creation facts, and in an always
+path on later role failure. It disables only that role's duplicate login wait;
+the existing owning WinRM/OS checks still precede completeness. Ordinary callers
+retain the shared role's default wait. Partial proof leaves external applied
+profile state unknown until real readback and does not authorize removal.
+
+## Shared VM consumers across AAP instances
+
+Source verification: **23 native tests passed in 12.851s** on ansible-core
+**2.20.10** / Python **3.12.15** after the immediate partial-proof correction.
+Coverage includes created/reused consumer references, nil/provider mismatch
+guards, failure after successful creation facts and the shared role's compatible
+login-wait default and explicit skip.
+The owning deploy, capture and reversal-hook `virsh` commands use
+`qemu:///system`, matching native creation and provider evidence. Incomplete VM
+proof is saved before later guest login/OS checks; external applied profile state
+remains unknown until its actual complete readback.
+These are isolated source fixtures, not a live provider/guest read or a deployed
+removal test. Commits and fresh remote publication remain part of the
+coordinated delivery. General shared-object versioning stays deferred.
+
+The user approved one shared, whole-file Vault-encrypted VM consumer registry in
+private AutoDeploy CaC, alongside its per-AAP records. Consumers are exact
+AAP-instance/project pairs. A deployment-created VM is retired only after its
+last consumer releases it; its original creation evidence remains provenance,
+not per-project ownership. Reused/pre-existing VMs do not become deployment-created
+when another use case references them.
+
+This owning deployment emits the actual libvirt provider UUID from the
+capabilities host UUID and the exact domain UUID for every selected created or
+reused guest. Provider aliases, IP addresses, names and credential fields are not
+provider identity. References do not authorize unknown guest bootstrap or replace
+creation/file/NIC/NVRAM evidence. Existing mutation guards, protected inputs and
+shared backend/base-image preservation remain in force.
+
+The existing native libvirt collection does not expose host capabilities UUID;
+a bounded read-only `virsh capabilities` supplies that missing observation. No
+new helper, dependency, service, CMDB or credential source is selected. The
+approved decision was recorded before producer changes. Publication and live
+acceptance remain separate outcomes.
+
+Ansible Automation Platform (AAP) patches Windows servers in a
 network without Internet access: Microsoft updates and application packages
 are fetched on the connected side, exported, pulled into the isolated side and
 installed from there only. Windows updates go through WSUS, applications
@@ -15,7 +72,6 @@ The old implementation (1.x) was in `archive/` until commit `3b60eaa` and stays 
 The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
 (2026-11-23); the old AD code is in the Git history (`archive/` at `3b60eaa`).
 
-
 ## AAP use-case label (2.6.2 / private 1.11.2)
 
 The canonical AAP label is `windows_patching` on all active owned job templates,
@@ -26,11 +82,10 @@ existing CoP roles; inventory `labels` metadata is associated through AutoDeploy
 maintained post-dispatch step because the certified inventory module does not
 expose that relationship. No new template, schedule or workload is introduced.
 
-This patch changes classification and documentation only. Source parsing, exact
+The earlier 2.6.2 label patch changed classification and documentation only. Source parsing, exact
 label-set checks and preservation of other object fields are verified. The
 deployment owner records actual live label readback and repeat-apply acceptance
 separately; this source entry does not claim either has run.
-
 
 
 The authorized label-only rollout is limited to the selected base-configured
@@ -38,16 +93,17 @@ test AAP. Production/main AAP is excluded. This does not deploy missing use case
 
 ## Continuation and verified state
 
-The published application baseline is **2.6.2**, with matching private
-configuration **1.11.2**. 2.6.1 decides in the snapshot create from libvirt's
+The preceding label/source baseline was **2.6.2**, with matching private
+configuration **1.11.2**. The current lifecycle source is **2.7.0**; it does not
+establish a new live application or retirement result. 2.6.1 decides in the snapshot create from libvirt's
 snapshot list whether a VM already has the stage, so a create after a revert
 is a no-op instead of failing (user approval 2026-12-12). 2.6.0 makes every stage snapshot cold through
 AutoDeploy's generic "AutoDeploy - Shutdown VMs" and removes the quick run
 without snapshots (user decisions 2026-12-12). 2.5.0 changes the demo switch to AutoDeploy's
 generic shutdown (see below); 2.5.4 removes the use case's own shutdown and
 destroy playbooks, replaced by AutoDeploy's generic "AutoDeploy - Shutdown
-VMs" and "AutoDeploy - Retire VMs". None of these is applied to an AAP or
-tested yet. Start with this README, the
+VMs" and "AutoDeploy - Retire VMs". Those historical entries do not establish
+live acceptance of this 2.7.0 lifecycle source. Start with this README, the
 [decision history](design_decisions_history.md) and [remaining work](TODO.md).
 AutoDeploy owns the common `windows_vm` role and use-case deployer; this
 project owns its guest setup, patching flow and cold stage checkpoints. Keep
@@ -249,6 +305,92 @@ use case from the AutoDeploy use case catalog.
 
 `demo-with-aap/` is a browser walkthrough of the stages
 ([published page](https://kvegh.github.io/disconnected-windows-patching/demo-with-aap/)).
+
+## Deployment-only removal integration
+
+The approved AutoDeploy removal workflow will use this project's protected
+before/applied infrastructure receipts and explicit reversal hooks. It selects
+only resources created or changed by Deploy UseCase, preserves pre-existing
+resources and later valid changes, and checks for retained network consumers.
+The existing manual VM-retirement jobs are not complete use-case removal.
+Implementation and source/runtime verification are in progress; no live cleanup
+acceptance is claimed. See the latest decision-history entry.
+
+### Windows lifecycle supporting code
+
+`playbooks/filter_plugins/windows_lifecycle.py` only normalizes selected libvirt
+XML and computes protected before/applied receipts and guarded native action
+plans. CoP and certified modules do not model this cross-resource deployment
+provenance; a focused pure-data helper is clearer than repeated XML/Jinja
+comparisons. It has no API, filesystem or subprocess effects and uses the Python
+standard library plus Ansible's error type. Native Ansible, the existing RHEL
+network role and existing `virsh` interfaces perform all infrastructure actions.
+
+`aap-infra.yml` emits `usecase_infra_receipt_file` when AutoDeploy supplies it,
+retaining the earliest complete baseline from
+`usecase_infra_previous_receipt_file`. An incomplete run never emits complete
+reversal evidence. `playbooks/windows-infra-lifecycle.yml` supplies the explicit
+`preflight`, `before_retire`, `after_retire` and read-only `verify` phases.
+Preflight rejects later selected-file/NIC/network edits and retained consumers.
+The before hook deactivates the exact isolated connection, detaches only newly
+created AAP NIC attachments, then restores/removes the exact profile file. The
+after hook runs only after bounded guest retirement and restores existing network
+flags or removes a created network only when unused and without foreign DHCP rows.
+
+Existing named NetworkManager profiles must resolve to one supported keyfile or
+ifcfg file by UUID; ambiguous or uncapturable profiles stop before deployment
+changes. Profile bytes, ownership and activation are guarded exactly. Partial
+reversal may need explicit reconciliation rather than an unsafe blind retry.
+Before any tracked infrastructure changes, capture also checks exact new disk
+paths and both current and persistent DHCP reservations on every declared NIC
+network. Existing disks or matching MAC/IP reservations stop the deployment
+rather than letting the shared role overwrite them. Other AAP NICs and retained
+guest consumers keep their network protected. Unrelated new DHCP rows on a
+pre-existing unchanged network remain; baseline rows must still exist.
+
+Tracked UEFI guests bind a new VARS file to `<existing_vm_dir>/<name>.nvram`
+using the shared VM role's native `boot_opts.nvram` interface. The file must be
+absent before creation and must read back as the exact regular, nonlinked file
+in the actual guest XML. BIOS guests omit NVRAM ownership. Existing guests stay
+preserved. This supersedes the first draft's UEFI refusal; ordinary deployments
+without receipt output retain their default libvirt NVRAM selection. Native
+option/guard tests establish source behavior only; live creation and retirement
+remain unverified.
+
+The tracked owner sets the compatible shared-role input
+`windows_vm_wait_for_login: false` only because its next existing play already
+waits for WinRM and checks the OS. Ordinary role callers retain the default
+`true`. An always path captures provider/UUID/disk/NIC/NVRAM proof immediately
+when successful creation facts are available, including after a later role
+failure. The partial record stays incomplete and leaves the external applied
+profile unknown until actual readback; it does not permit automatic reversal.
+Use matching coordinated AutoDeploy source exposing this input.
+
+Shared VM retention does not authorize removal of an isolated network still used
+by another AAP or retained guest. The current owning preflight blocks that case;
+the shared VM registry does not transfer external-network reversal provenance.
+The existing one-Windows-instance-per-hypervisor constraint remains unchanged.
+
+Public metadata never contains the protected receipt contents.
+
+Run the focused offline checks with the existing Ansible Python runtime and the
+matching public AutoDeploy checkout (needed by the default/skip role checks):
+
+```sh
+AUTODEPLOY_SOURCE_DIR=/path/to/aap-autodeploy-configascode \
+  python3 -m unittest discover -s tests -p test_windows_lifecycle.py -v
+```
+
+Missing prerequisites produce skips, not acceptance. These checks
+cover receipt provenance, JSON round trips, shared-network retention, later edits,
+NIC selection, native capture expression/filter evaluation and reversal
+verification. Earlier 17-test/hook-syntax evidence is superseded for the current
+receipt implementation by the 23-test core-2.20.10 result above. The existing
+community.libvirt 2.4.0 native interfaces remain unchanged. Full original
+deployment syntax could not be repeated with its pinned Windows/RHEL role
+collection set locally available; no dependencies were installed. An authorized
+complete deployment/removal functional run remains required; source tests do not
+establish live network or NetworkManager acceptance.
 
 ## Deployment
 

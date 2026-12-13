@@ -1,5 +1,143 @@
 # Design decisions history
 
+## 2.7.0 — Lifecycle source delivery metadata — 2026-12-13 13:03:43 CET
+
+Prepare the minor feature version from 2.6.2 to 2.7.0 for the user-authorized
+removal/shared-consumer implementation. VERSION remains the authoritative numeric
+version. This entry records final source behavior and verification; the earlier
+before-code decisions are preserved below.
+
+Add native deployment-only infrastructure receipts and guarded network/NIC/
+profile reversal hooks. Preserve exact provider/domain identity and shared VM
+references. The compatible shared AutoDeploy windows_vm_wait_for_login input
+defaults true; this tracked owner skips only the duplicate inner wait, persists
+incomplete creation proof immediately in an always path, and retains its existing
+WinRM/OS checks before completeness. External applied profile state stays unknown
+until real readback. URI alignment binds deploy/capture/hooks to qemu:///system.
+
+23 native tests passed in 12.851s on core 2.20.10 / Python 3.12.15, including
+provider/reuse/nil guards, failure-after-created-facts persistence and default/
+explicit-skip behavior. Two changed producer task files passed focused strict
+offline production lint with 0 rule findings; mocked lint filters are covered by
+actual native tests. Full pinned deployment syntax and live network/guest removal
+acceptance remain unverified. Retained external-network consumers still cause a
+safe preflight block; the one-instance-per-hypervisor constraint is unchanged.
+
+Publication and live acceptance remain separate from prepared source metadata.
+No live action, credential change, model choice or new service is selected.
+The coordinating delivery records the actual implementation commit and fresh
+remote publication evidence after its serial commit/push; no commit is invented
+here. General shared-object usage/version negotiation remains deferred.
+
+
+## Shared VM producer source verification — 2026-12-13 12:58:10 CET
+
+Implemented the previously approved native provider/domain identity evidence.
+The producer reads actual libvirt capabilities host UUID, keeps full creation
+proof separate from selected created/reused consumer references, rejects nil or
+changed provider identities, and does not upgrade pre-existing/reused resources
+to created. References do not authorize unknown guest bootstrap.
+
+23 native tests passed in12.851s on core2.20.10/Python3.12.15 after the immediate partial-proof correction. This includes provider-created/reused references, nil/provider mismatch guards, native failure-after-created-facts persistence and the compatible role wait default/explicit-skip checks.
+The owning deploy, capture and reversal-hook virsh commands are bound to qemu:///system, matching native creation and provider evidence. Earlier incomplete VM proof is persisted before later guest login/OS checks; external applied profile state remains unknown until its real complete readback.
+
+Native producer task lint is focused/offline using existing tooling; source
+fixtures substitute external effects and do not establish live deployment or
+removal. No provider/guest API call, secret decryption, dependency installation or
+Git operation ran. General version negotiation remains deferred. Publication and
+actual functional acceptance remain separate; implementation commit references
+will be recorded by the coordinated serial delivery.
+
+
+## Persist creation proof before guest login checks — 2026-12-13 12:50:53 CET
+
+The coordinating implementation selected the smallest compatible shared-role
+change: `windows_vm_wait_for_login` defaults to true. Only this tracked Windows
+owner sets it false because the next existing play already waits for login and
+checks OS identity. This removes a duplicate wait and lets the owner capture
+actual successful creation facts plus current exact provider/domain/disk/NIC/
+NVRAM observations immediately. Ordinary callers retain the original role wait.
+No callback framework or new helper/service is introduced.
+
+Wrap the owning role call in an always path so a failure after successful
+creation facts still saves incomplete proof before later guest checks. Keep
+external applied configuration unknown until its real profile readback; never
+mark a partial receipt complete or infer creation from a name alone. The shared
+role already publishes creation facts before its original wait, so no change to
+NVRAM binding or creation selection is needed. A native failure-after-facts
+fixture and default/explicit-skip checks will verify the new boundary. Status:
+decision documented before this correction; publication/live acceptance remain
+separate.
+
+
+## Shared VM consumer identity evidence — 2026-12-13 12:32:22 CET
+
+Recorded before producer code changes. The user approved one shared, whole-file
+Vault-encrypted VM registry in the existing private AutoDeploy CaC repository,
+alongside per-AAP state, with consumers keyed by AAP-instance/project pairs.
+Only the last consumer may retire a proven deployment-created VM as a volatile
+complete unit. Keep original creation provenance while any consumer remains;
+adding a reference cannot turn pre-existing/reused guests into created resources.
+Exact original user-message time is unavailable; this is the source record time.
+
+This project supplies actual provider/domain identities for selected created and
+reused guests. Read the libvirt capabilities host UUID through existing read-only
+virsh because the pinned native libvirt collection lacks that capability. Use
+provider UUID plus domain UUID, never a hostname alias, IP or credential field.
+Existing exact disk/NIC/NVRAM creation receipts remain authoritative for deletion;
+references do not authorize unknown guest mutation or bootstrap. Unknown or
+mismatched provider evidence must stop, not be guessed from current aliases.
+
+Reuse existing protected state/CAS/Vault/credential mechanisms. No service, CMDB,
+new dependency, helper framework or live target action is authorized by this
+producer change. General shared-object versioning remains deferred. Status:
+decision documented before implementation; source tests, publication/versioning
+and live acceptance will be evidenced separately by the coordinating delivery.
+
+
+
+## Deployment-created VMs include volatile workload contents — 2026-12-13 12:15:55 CET
+
+The user explicitly selected retirement of deployment-created VMs as complete
+units: “yes, retire them altogether. Workload data is volatile.” This includes
+later in-guest application data and snapshots belonging to those VMs. It resolves
+the earlier ambiguity about preserving all later workload effects. The exact
+user-message time is unavailable; this is the decision recording time.
+
+Pre-existing/reused VMs and separate resources created later by workload jobs
+remain outside this removal scope. For example, AutoDeploy-created AAP instances
+and an AIOps runtime-created TRA remain preserved. A reused Satellite is not
+adopted as deployment-created. VM UUID/provenance checks, shared backing-image
+protection and bounded disk/snapshot artifact selection remain mandatory; this
+decision grants no blanket deletion by name or label and starts no live cleanup.
+
+Alternative considered: block retirement after later workload state/snapshots.
+The user rejected that retention requirement for these volatile owned VM units.
+Implementation and source tests must cover the selected whole-VM boundary; live
+acceptance and publication remain separately evidenced.
+
+## Deployment-only infrastructure reversal — 2026-12-13 11:37:53 CET
+
+The user approved the first Remove UseCase from AAP implementation after the
+shared design discussion. Removal covers effects of Deploy UseCase jobs only;
+runtime-created resources stay outside the selection. Use protected per-instance
+receipts in the existing private AutoDeploy CaC repository, CoP/native modules
+where supported, and shared_by consumers rather than assigning shared objects to
+a project owner. General shared-object usage versioning remains deferred.
+
+This project owns recording and reversing its deployment-created Windows guests,
+isolated network/flags, AAP isolated NIC and NetworkManager profile. Preserve
+pre-existing resources and the earliest baseline across repeated deployments.
+Guard reversal against later edits and retained network consumers; missing or
+incomplete provenance must stop before cleanup. The generic retirement engine
+removes only recorded guest identities; this project supplies explicit before,
+after and read-only verification hooks for its other effects. The AD use case
+and runtime-created snapshots/workloads are not selected by this change.
+
+This decision is recorded before authoring the implementation. No live action,
+secret decryption, resource removal or acceptance run is claimed here. The
+coordinating AutoDeploy task owns version changes, publication and target approval.
+
 ## Canonical AAP use-case label (2.6.2 / private 1.11.2) — 2026-12-13 10:40:30 CET
 
 The user approved `windows_patching` as the sole classification for all active
@@ -724,3 +862,39 @@ in `TODO.md`. The snapshot playbook's wait loop
 (`playbooks/windows-vm-snapshot.yml`, "Wait until every Windows VM is shut
 off") has the same `failed_when` and the same silent exhaustion; not changed
 (outside the request).
+
+### Windows receipt first-draft boundary — 2026-12-13 (time unknown, CET)
+
+Implementation captures selected NetworkManager profile bytes/ownership and
+activation, exact AAP NIC attachments, isolated-network flags/definition, and
+newly created BIOS VM identities. It refuses pre-existing orphan disk paths and
+current/persistent DHCP MAC/IP collisions before tracked changes. Removal
+preserves pre-existing guests, unrelated network consumers and unrelated DHCP
+rows on an unchanged existing network; later selected-state edits require
+reconciliation. Earliest complete baselines survive repeat deployments.
+
+The parent implementation stream confirmed that this first draft must refuse
+new UEFI creation before tracked changes. The shared VM role currently delegates
+NVRAM-path selection to libvirt, leaving no explicit before-creation file
+provenance. No new storage-path architecture was selected. Existing UEFI guests
+are preserved; ordinary non-receipt deployment stays compatible. Full UEFI
+receipt/removal readiness remains unimplemented. This is source work, not a
+live deployment or removal. Implementation commit: pending parent publication.
+
+### Explicit tracked UEFI NVRAM and prior-receipt loading — 2026-12-13 (time unknown CET)
+
+The initial BIOS-only limitation above is superseded by the coordinating stream's
+concrete AD/Windows UEFI requirement. Existing community.libvirt 2.4.0 supports
+`boot: uefi` with `boot_opts.nvram`; the shared VM role now accepts an opt-in
+new-guest path under its existing VM directory and refuses any pre-existing
+file/link before DHCP or disk changes. Windows tracked specs bind that path,
+capture its absence, verify actual XML/file identity, and record optional scalar
+`nvram` provenance for generic retirement. Untracked callers retain defaults.
+No directory, credential, service or alternate provisioner is introduced.
+
+The prior JSON receipt is now loaded under a separate include_vars name and
+selected explicitly into a fact. This prevents an initialized set_fact value
+from shadowing include_vars and hiding prior creation evidence on repeat runs.
+A native regression covers the real loader/spec/capture expressions. These are
+source fixes, not live deployment/removal acceptance. Commit: pending parent
+publication.

@@ -1,0 +1,162 @@
+---
+# community.libvirt 2.4.0 exposes no host capabilities UUID operation.
+- name: Read the actual libvirt provider capabilities
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', capabilities]
+  register: windows_lifecycle_capabilities
+  changed_when: false
+  check_mode: false
+
+- name: List defined libvirt networks for the exact isolated network
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', net-list, --all, --name]
+  register: windows_lifecycle_network_names
+  changed_when: false
+  check_mode: false
+
+- name: Read the selected isolated network flags
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', net-info, "{{ isolated_network.name }}"]
+  register: windows_lifecycle_network_info
+  when: isolated_network.name in windows_lifecycle_network_names.stdout_lines
+  changed_when: false
+  check_mode: false
+
+- name: Read the selected persistent isolated network XML
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', net-dumpxml, "{{ isolated_network.name }}", --inactive]
+  register: windows_lifecycle_network_xml
+  when: isolated_network.name in windows_lifecycle_network_names.stdout_lines
+  changed_when: false
+  check_mode: false
+
+- name: Read the selected current isolated network XML
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', net-dumpxml, "{{ isolated_network.name }}"]
+  register: windows_lifecycle_network_live_xml
+  when: isolated_network.name in windows_lifecycle_network_names.stdout_lines
+  changed_when: false
+  check_mode: false
+
+- name: Read the AAP live domain definition
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', dumpxml, "{{ windows_infra_aap_vm_name }}"]
+  register: windows_lifecycle_aap_live
+  changed_when: false
+  check_mode: false
+
+- name: Read the AAP persistent domain definition
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', dumpxml, "{{ windows_infra_aap_vm_name }}", --inactive]
+  register: windows_lifecycle_aap_config
+  changed_when: false
+  check_mode: false
+
+- name: List current domains before selecting Windows guest observations
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', list, --all, --name]
+  register: windows_lifecycle_domain_names
+  changed_when: false
+  check_mode: false
+
+- name: Read only configured existing Windows guest definitions
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', dumpxml, "{{ item.name }}", --inactive]
+  loop: "{{ hostvars['localhost'].windows_infra_vms | selectattr('name', 'in', windows_lifecycle_domain_names.stdout_lines) | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: windows_lifecycle_guest_xml
+  changed_when: false
+  check_mode: false
+
+- name: Inspect exact configured VM disk paths before copying any image
+  ansible.builtin.stat:
+    path: "{{ hostvars['localhost'].windows_infra_vm_dir }}/{{ item.name }}.qcow2"
+    follow: false
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  loop: "{{ hostvars['localhost'].windows_infra_vms }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: windows_lifecycle_disk_stats
+
+- name: Inspect exact configured Windows NVRAM creation paths
+  ansible.builtin.stat:
+    path: "{{ hostvars['localhost'].windows_infra_vm_dir }}/{{ item.name }}.nvram"
+    follow: false
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  loop: "{{ hostvars['localhost'].windows_infra_vms }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: windows_lifecycle_nvram_stats
+
+- name: Read every declared NIC network before changing DHCP reservations
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', net-dumpxml, "{{ item }}", --inactive]
+  loop: "{{ hostvars['localhost'].windows_infra_vms | map(attribute='nics') | flatten | map(attribute='network') | unique | list }}"
+  when: item in windows_lifecycle_network_names.stdout_lines
+  register: windows_lifecycle_nic_network_xml
+  changed_when: false
+  check_mode: false
+
+- name: Read current DHCP reservations on every declared NIC network
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', net-dumpxml, "{{ item }}"]
+  loop: "{{ hostvars['localhost'].windows_infra_vms | map(attribute='nics') | flatten | map(attribute='network') | unique | list }}"
+  when: item in windows_lifecycle_network_names.stdout_lines
+  register: windows_lifecycle_nic_network_live_xml
+  changed_when: false
+  check_mode: false
+
+- name: Initialize exact current and persistent NIC network observations
+  ansible.builtin.set_fact:
+    windows_lifecycle_nic_network_observations: {}
+    windows_lifecycle_nic_network_live_observations: {}
+
+- name: Record persistent XML or proven absence for every declared network
+  ansible.builtin.set_fact:
+    windows_lifecycle_nic_network_observations: "{{ windows_lifecycle_nic_network_observations | combine({item.item: item.stdout | default('')}) }}"
+  loop: "{{ windows_lifecycle_nic_network_xml.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Record current XML or proven absence for every declared network
+  ansible.builtin.set_fact:
+    windows_lifecycle_nic_network_live_observations: "{{ windows_lifecycle_nic_network_live_observations | combine({item.item: item.stdout | default('')}) }}"
+  loop: "{{ windows_lifecycle_nic_network_live_xml.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Record selected hypervisor observations
+  ansible.builtin.set_fact:
+    windows_lifecycle_hyper_snapshot:
+      capabilities_xml: "{{ windows_lifecycle_capabilities.stdout }}"
+      aap_name: "{{ windows_infra_aap_vm_name }}"
+      connection_name: "{{ hostvars['localhost'].windows_infra_aap_vm.isolated_nic.connection_name }}"
+      isolated_mac: "{{ hostvars['localhost'].windows_infra_aap_vm.isolated_nic.mac | lower }}"
+      aap_live_xml: "{{ windows_lifecycle_aap_live.stdout }}"
+      aap_config_xml: "{{ windows_lifecycle_aap_config.stdout }}"
+      guest_xml: >-
+        {{ dict(windows_lifecycle_guest_xml.results | map(attribute='item.name') |
+        zip(windows_lifecycle_guest_xml.results | map(attribute='stdout'))) }}
+      disk_stats: >-
+        {{ dict(windows_lifecycle_disk_stats.results | map(attribute='item.name') |
+        zip(windows_lifecycle_disk_stats.results | map(attribute='stat'))) }}
+      nvram_stats: >-
+        {{ dict(windows_lifecycle_nvram_stats.results | map(attribute='item.name') |
+        zip(windows_lifecycle_nvram_stats.results | map(attribute='stat'))) }}
+      disk_exists: >-
+        {{ dict(windows_lifecycle_disk_stats.results | map(attribute='item.name') |
+        zip(windows_lifecycle_disk_stats.results | map(attribute='stat.exists'))) }}
+      nic_network_xml: "{{ windows_lifecycle_nic_network_observations }}"
+      nic_network_live_xml: "{{ windows_lifecycle_nic_network_live_observations }}"
+      network:
+        name: "{{ isolated_network.name }}"
+        exists: "{{ isolated_network.name in windows_lifecycle_network_names.stdout_lines }}"
+        active: "{{ windows_lifecycle_network_info.stdout | default('') is search('Active:\\s+yes') }}"
+        autostart: "{{ windows_lifecycle_network_info.stdout | default('') is search('Autostart:\\s+yes') }}"
+        xml: "{{ windows_lifecycle_network_xml.stdout | default('') }}"
+        live_xml: "{{ windows_lifecycle_network_live_xml.stdout | default('') }}"

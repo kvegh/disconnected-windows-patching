@@ -1,0 +1,29 @@
+---
+# Successful shared-role creation facts exist before its optional WinRM wait.
+# Justification: ../../README.md#windows-lifecycle-supporting-code.
+# Capture only actual proof; the profile's applied state remains unknown until
+# the later complete observation. No name-based ownership adoption is allowed.
+- name: Read current provider and guest identities even after a later role failure
+  ansible.builtin.include_tasks: windows-infra-capture-hypervisor.yml
+
+- name: Normalize only the actually observed hypervisor state for partial proof
+  ansible.builtin.set_fact:
+    windows_lifecycle_partial_observation: "{{ windows_lifecycle_hyper_snapshot | windows_infra_normalize }}"
+
+- name: Keep partial creation evidence without claiming external reversal readiness
+  ansible.builtin.set_fact:
+    windows_lifecycle_partial_receipt: >-
+      {{ hostvars['localhost'].windows_lifecycle_previous | windows_infra_partial_receipt(
+           hostvars['localhost'].windows_lifecycle_before,
+           windows_lifecycle_partial_observation, windows_vm_created | default([]),
+           hostvars['localhost'].windows_infra_vms, hostvars['localhost'].windows_infra_vm_dir) }}
+  no_log: true
+
+- name: Persist incomplete provider and exact created-resource evidence immediately
+  ansible.builtin.copy:
+    content: "{{ windows_lifecycle_partial_receipt | to_nice_json }}"
+    dest: "{{ usecase_infra_receipt_file }}"
+    mode: '0600'
+  delegate_to: localhost
+  become: false
+  no_log: true
