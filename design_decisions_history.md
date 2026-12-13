@@ -1,5 +1,12 @@
 # Design decisions history
 
+## Keep transferred TODOs concise — 2026-12-13 14:42 CET
+
+The user requested high-level summaries instead of detailed tracker transfers.
+Shorten the added backlog entries to goals, essential constraints and finish
+checks. Existing deferrals, access boundaries and acceptance gaps remain.
+Documentation only; source version and deployed behavior are unchanged.
+
 ## Publish deferred-work documentation — 2026-12-13 14:33:10 CET
 
 Documentation commit `c77f5c85e037d733a2e786f1b5a510734d0ebc05` clarifies the
