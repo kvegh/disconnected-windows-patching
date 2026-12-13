@@ -1,5 +1,14 @@
 # Design decisions history
 
+## Publish deferred-work documentation — 2026-12-13 14:33:10 CET
+
+Documentation commit `c77f5c85e037d733a2e786f1b5a510734d0ebc05` clarifies the
+existing TODO, README and decision history for the execution-node alternative
+and two deferred review campaigns. An ordinary SSH push was followed by an
+independent fresh remote lookup: `main` matched that exact commit at the timestamp
+above. Source remains 2.7.0. No topology change, live campaign or formal review
+was performed by this documentation delivery.
+
 ## Preserve deferred work in repository TODOs — 2026-12-13 CET
 
 The user requested review of unfinished Beads records, transfer of deferred work
