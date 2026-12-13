@@ -1,6 +1,6 @@
 # Disconnected Windows patching with AAP
 
-Version 2.6.0. Ansible Automation Platform (AAP) patches Windows servers in a
+Version 2.6.2. Ansible Automation Platform (AAP) patches Windows servers in a
 network without Internet access: Microsoft updates and application packages
 are fetched on the connected side, exported, pulled into the isolated side and
 installed from there only. Windows updates go through WSUS, applications
@@ -15,10 +15,31 @@ The old implementation (1.x) was in `archive/` until commit `3b60eaa` and stays 
 The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
 (2026-11-23); the old AD code is in the Git history (`archive/` at `3b60eaa`).
 
+
+## AAP use-case label (2.6.2 / private 1.11.2)
+
+The canonical AAP label is `windows_patching` on all active owned job templates,
+workflow templates and the use-case inventory. This supersedes both
+`disconnected_windows` and `webinar`; removed-template cleanup entries stay
+unchanged. The private companion owns the definitions. Template labels use the
+existing CoP roles; inventory `labels` metadata is associated through AutoDeploy's
+maintained post-dispatch step because the certified inventory module does not
+expose that relationship. No new template, schedule or workload is introduced.
+
+This patch changes classification and documentation only. Source parsing, exact
+label-set checks and preservation of other object fields are verified. The
+deployment owner records actual live label readback and repeat-apply acceptance
+separately; this source entry does not claim either has run.
+
+
+
+The authorized label-only rollout target is v41 only. Production/main AAP is
+excluded. This does not deploy missing use cases or launch their workloads.
+
 ## Continuation and verified state
 
-The published application baseline is **2.6.1**, with matching private
-configuration **1.10.0**. 2.6.1 decides in the snapshot create from libvirt's
+The published application baseline is **2.6.2**, with matching private
+configuration **1.11.2**. 2.6.1 decides in the snapshot create from libvirt's
 snapshot list whether a VM already has the stage, so a create after a revert
 is a no-op instead of failing (user approval 2026-12-12). 2.6.0 makes every stage snapshot cold through
 AutoDeploy's generic "AutoDeploy - Shutdown VMs" and removes the quick run
