@@ -2,8 +2,8 @@
 
 Source version **2.7.0** (authoritative [`VERSION`](VERSION)) adds deployment-only
 removal receipts and exact shared VM consumer evidence. This is the coordinated
-source delivery from 2.6.2; publication and live acceptance are separate checks.
-No live deployment or cleanup is established by this version/documentation update.
+source delivery from 2.6.2. Implementation `1b0ac9b728fd9d61ad8e7c93fc9e415f9cd1f10a` was independently
+verified on remote main; live deployment and cleanup remain unverified.
 
 The coordinated **Remove UseCase from AAP** workflow plans first, cleans up
 tracked infrastructure, removes AAP content, reverses AAP configuration, then

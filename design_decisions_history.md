@@ -1,5 +1,15 @@
 # Design decisions history
 
+## Publish lifecycle source 2.7.0 — 2026-12-13 13:06:40 CET
+
+Implementation commit `1b0ac9b728fd9d61ad8e7c93fc9e415f9cd1f10a` contains deployment-only VM receipt/shared-consumer
+source, meaningful fixture checks, documentation and version metadata. SSH push
+was followed by a fresh remote main lookup matching that exact commit. This
+supersedes earlier pending publication status. Scoped source verification and
+current safety holds remain documented; live combined deployment/removal, full
+pinned deployment syntax and formal review acceptance remain unverified.
+
+
 ## 2.7.0 — Lifecycle source delivery metadata — 2026-12-13 13:03:43 CET
 
 Prepare the minor feature version from 2.6.2 to 2.7.0 for the user-authorized
