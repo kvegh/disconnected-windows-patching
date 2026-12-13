@@ -1,5 +1,20 @@
 # Design decisions history
 
+## Preserve deferred work in repository TODOs — 2026-12-13 CET
+
+The user requested review of unfinished Beads records, transfer of deferred work
+into each owning project's TODOs, and closure only after that transfer. The exact
+user decision time is unavailable. Clarify the existing execution-node entry
+(`bead-wd-0gnz.45.2`, agent necessity estimate 6/10) and distinguish this project's
+deferred broad repeat-run review (`bead-wd-0gnz.58`, 8/10) from formal after-rewrite
+review (`bead-wd-0gnz.60`, 8/10). These are estimates, not new user priorities.
+
+Record resume conditions and acceptance in the existing TODO rather than rely
+on the old tracker or create duplicate tasks. Preserve current network shortcuts,
+target boundaries, per-run approvals and the distinction between historical tests
+and future acceptance. This documentation transfer changes no source version,
+topology, runtime or permission and claims no new test or formal-review result.
+
 ## Publish lifecycle source 2.7.0 — 2026-12-13 13:06:40 CET
 
 Implementation commit `1b0ac9b728fd9d61ad8e7c93fc9e415f9cd1f10a` contains deployment-only VM receipt/shared-consumer

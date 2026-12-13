@@ -132,8 +132,11 @@ were already licensed; do not treat their success as exercising that branch.
 
 The wider repeat-run/idempotency campaign and formal after-rewrite review
 remain deferred. Successful full runs and targeted reruns do not complete
-either campaign. Generic shutdown/retire work belongs to AutoDeploy; the demo
-switch uses its shutdown since 2.5.0 (code only, not yet applied or tested),
+either campaign. [TODO.md](TODO.md) retains their separate resume and acceptance
+conditions and the execution-node alternative, with source record IDs and
+2026-12-13 necessity estimates; the old Beads database is not required to
+understand that future work. Generic shutdown/retire work belongs to AutoDeploy;
+the demo switch uses its shutdown since 2.5.0 (code only, not yet applied or tested),
 which does not mean the wider lifecycle acceptance has passed. The execution-node alternative also stays
 deferred. Continue only the next explicitly authorized scope, with exact
 current target identity and preservation checks. Do not extend old destructive
