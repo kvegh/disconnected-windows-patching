@@ -29,7 +29,7 @@ Verification: YAML parse of all playbooks; check that every `no_log` sits on a
 task, not a play; 23 lifecycle unit tests passed (1 skipped) on local
 ansible-core 2.14.18. Not run: syntax check of the changed playbooks (pinned
 collections not installed locally), ansible-lint, live AAP run.
-Implementation commit: recorded in the follow-up documentation commit.
+Implementation commit: `7df2c97b6a32c48adacefc6781f2fe395d5a5447`.
 
 ## Keep transferred TODOs concise — 2026-12-13 14:42 CET
 
