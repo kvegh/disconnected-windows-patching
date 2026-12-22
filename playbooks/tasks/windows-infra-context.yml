@@ -12,7 +12,7 @@
 - name: Load the use case secrets
   ansible.builtin.include_vars:
     file: "{{ usecase_secrets_dir }}/env_variables.yml"
-  no_log: true
+  no_log: "{{ autodeploy_no_log | default(false) }}"
 
 # Same vault password (vault ID cac). Under one name, so none of its
 # values mixes with this use case's variables.
@@ -20,7 +20,7 @@
   ansible.builtin.include_vars:
     file: "{{ autodeploy_secrets_dir }}/{{ windows_infra_autodeploy_vault }}"
     name: autodeploy_vault
-  no_log: true
+  no_log: "{{ autodeploy_no_log | default(false) }}"
 
 # SSH needs the private key as a file; it lives only in this run's
 # temporary directory and the last play removes it.
@@ -35,7 +35,7 @@
     content: "{{ autodeploy_vault.vaulted_controller_credentials_hypervisor_ssh_key_data }}"
     dest: "{{ windows_infra_ssh_key.path }}"
     mode: "0600"
-  no_log: true
+  no_log: "{{ autodeploy_no_log | default(false) }}"
 
 - name: Add the hypervisor
   ansible.builtin.add_host:
@@ -96,4 +96,4 @@
   loop: "{{ windows_infra_vms }}"
   loop_control:
     label: "{{ item.name }}"
-  no_log: true
+  no_log: "{{ autodeploy_no_log | default(false) }}"

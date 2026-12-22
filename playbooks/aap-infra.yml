@@ -44,7 +44,6 @@
   connection: local
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   vars:
     # IPv4 address (type 0) of the AAP VM's DHCP lease on the management
     # network; its NIC in the isolated network has a static address, no lease.
@@ -63,7 +62,7 @@
       when:
         - usecase_infra_receipt_file is defined
         - usecase_infra_previous_receipt_file is defined
-      no_log: true
+      no_log: "{{ autodeploy_no_log | default(false) }}"
 
     - name: Select the loaded prior receipt without fact-precedence shadowing
       ansible.builtin.set_fact:
@@ -83,7 +82,6 @@
              if item.uefi | default(false) | bool else {})] }}
       loop: "{{ windows_infra_vms }}"
       when: usecase_infra_receipt_file is defined
-      no_log: true
 
     - name: Use the tracked VM specifications without changing ordinary callers
       ansible.builtin.set_fact:
@@ -95,7 +93,6 @@
   gather_facts: false
   any_errors_fatal: true
   become: true
-  no_log: true
   environment: {LC_ALL: C}
   vars:
     isolated_network: "{{ hostvars['localhost'].windows_infra_isolated_network }}"
@@ -109,7 +106,6 @@
   gather_facts: false
   any_errors_fatal: true
   become: true
-  no_log: true
   environment: {LC_ALL: C}
   tasks:
     - name: Read the exact pre-existing isolated profile
@@ -121,7 +117,6 @@
   connection: local
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   tasks:
     - name: Normalize the exact selected baseline
       ansible.builtin.set_fact:
@@ -136,13 +131,13 @@
         dest: "{{ usecase_infra_receipt_file }}"
         content: "{{ windows_lifecycle_previous | windows_infra_start_receipt(windows_lifecycle_before, windows_infra_vms) | to_nice_json }}"
         mode: '0600'
+      no_log: "{{ autodeploy_no_log | default(false) }}"
       when: usecase_infra_receipt_file is defined
 
 - name: Prepare the isolated network on the hypervisor
   hosts: hypervisor
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   become: true
   vars:
     isolated_network: "{{ hostvars['localhost'].windows_infra_isolated_network }}"
@@ -182,7 +177,6 @@
   hosts: aap_vm
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   become: true
   tasks:
     - name: Create the static NetworkManager profile of the isolated NIC
@@ -205,7 +199,6 @@
   hosts: hypervisor
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   become: true
   vars:
     isolated_network: "{{ hostvars['localhost'].windows_infra_isolated_network }}"
@@ -259,7 +252,6 @@
   hosts: windows
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   tasks:
     - name: Wait for WinRM
       ansible.builtin.wait_for_connection:
@@ -294,7 +286,6 @@
   gather_facts: false
   any_errors_fatal: true
   become: true
-  no_log: true
   environment: {LC_ALL: C}
   vars:
     isolated_network: "{{ hostvars['localhost'].windows_infra_isolated_network }}"
@@ -308,7 +299,6 @@
   gather_facts: false
   any_errors_fatal: true
   become: true
-  no_log: true
   environment: {LC_ALL: C}
   tasks:
     - name: Read the applied isolated profile
@@ -320,7 +310,6 @@
   connection: local
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   tasks:
     - name: Normalize the applied Windows state
       ansible.builtin.set_fact:
@@ -344,6 +333,7 @@
               'sha256': lookup('ansible.builtin.file', playbook_dir ~ '/windows-infra-lifecycle.yml', rstrip=false, lstrip=false) | hash('sha256')})
              | to_nice_json }}
         mode: '0600'
+      no_log: "{{ autodeploy_no_log | default(false) }}"
       when: usecase_infra_receipt_file is defined
 
 - name: Remove the temporary SSH private key
@@ -351,7 +341,6 @@
   connection: local
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   tasks:
     - name: Remove the SSH private key file
       ansible.builtin.file:

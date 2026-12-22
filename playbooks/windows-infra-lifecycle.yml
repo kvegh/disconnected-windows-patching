@@ -8,7 +8,6 @@
   connection: local
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   vars:
     aap_vm_address: |-
       {{ aap_vm_leases | dict2items | map(attribute='value') | selectattr('addrs', 'defined')
@@ -32,7 +31,6 @@
   gather_facts: false
   become: true
   any_errors_fatal: true
-  no_log: true
   environment:
     LC_ALL: C
   vars:
@@ -75,7 +73,6 @@
   gather_facts: false
   become: true
   any_errors_fatal: true
-  no_log: true
   environment:
     LC_ALL: C
   tasks:
@@ -86,7 +83,6 @@
   connection: local
   gather_facts: false
   any_errors_fatal: true
-  no_log: true
   tasks:
     - name: Normalize current selected Windows state
       ansible.builtin.set_fact:
@@ -105,7 +101,6 @@
   gather_facts: false
   become: true
   any_errors_fatal: true
-  no_log: true
   environment:
     LC_ALL: C
   vars:
@@ -132,7 +127,6 @@
   gather_facts: false
   become: true
   any_errors_fatal: true
-  no_log: true
   environment:
     LC_ALL: C
   vars:
@@ -158,7 +152,6 @@
   gather_facts: false
   become: true
   any_errors_fatal: true
-  no_log: true
   environment:
     LC_ALL: C
   vars:
@@ -185,6 +178,7 @@
             owner: "{{ restoration.profile_before.uid | string }}"
             group: "{{ restoration.profile_before.gid | string }}"
           when: restoration.profile_before.exists
+          no_log: "{{ autodeploy_no_log | default(false) }}"
         - name: Reload native NetworkManager profiles after exact file restoration
           ansible.builtin.command:
             argv:
@@ -207,7 +201,6 @@
   gather_facts: false
   become: true
   any_errors_fatal: true
-  no_log: true
   environment:
     LC_ALL: C
   vars:
@@ -262,7 +255,6 @@
   hosts: localhost
   connection: local
   gather_facts: false
-  no_log: true
   tasks:
     - name: Delete the temporary key created for this invocation
       ansible.builtin.file:

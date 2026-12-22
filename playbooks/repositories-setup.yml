@@ -212,7 +212,7 @@
         src: "{{ nexus_data_dir }}\\admin.password"
       register: nexus_generated_password
       when: nexus_generated_password_file.stat.exists
-      no_log: true
+      no_log: "{{ autodeploy_no_log | default(false) }}"
 
     - name: Set the configured admin password
       ansible.windows.win_uri:
@@ -225,7 +225,7 @@
         body: "{{ nexus_admin_password }}"
         status_code: 204
       when: nexus_generated_password_file.stat.exists
-      no_log: true
+      no_log: "{{ autodeploy_no_log | default(false) }}"
 
     - name: Delete the generated admin password file
       ansible.windows.win_file:
@@ -242,7 +242,7 @@
         force_basic_auth: true
         return_content: true
       register: nexus_eula
-      no_log: true
+      no_log: "{{ autodeploy_no_log | default(false) }}"
 
     - name: Accept the EULA with the server's disclaimer
       ansible.windows.win_uri:
@@ -257,7 +257,7 @@
       when:
         - not nexus_eula.json.accepted
         - nexus_eula_accepted_version == nexus_version
-      no_log: true
+      no_log: "{{ autodeploy_no_log | default(false) }}"
 
     # Anonymous read on both servers: the managed servers and the export need
     # only the feed URL; writing still needs the admin login.
@@ -271,7 +271,7 @@
         content_type: application/json
         body: "{{ {'enabled': true, 'userId': 'anonymous', 'realmName': 'NexusAuthorizingRealm'} | to_json }}"
         status_code: [200, 204]
-      no_log: true
+      no_log: "{{ autodeploy_no_log | default(false) }}"
 
     - name: Read the Chocolatey feed
       ansible.windows.win_uri:
@@ -281,7 +281,7 @@
         force_basic_auth: true
         status_code: [200, 404]
       register: nexus_feed
-      no_log: true
+      no_log: "{{ autodeploy_no_log | default(false) }}"
 
     # ALLOW_ONCE: a published package version can never change.
     - name: Create the Chocolatey feed
@@ -303,7 +303,7 @@
             strictContentTypeValidation: true
             writePolicy: ALLOW_ONCE
       when: nexus_feed.status_code == 404
-      no_log: true
+      no_log: "{{ autodeploy_no_log | default(false) }}"
 
 - name: Point the managed servers at the internal repositories
   hosts: windows_managed

@@ -17,7 +17,7 @@
            hostvars['localhost'].windows_lifecycle_before,
            windows_lifecycle_partial_observation, windows_vm_created | default([]),
            hostvars['localhost'].windows_infra_vms, hostvars['localhost'].windows_infra_vm_dir) }}
-  no_log: true
+  no_log: "{{ autodeploy_no_log | default(false) }}"
 
 - name: Persist incomplete provider and exact created-resource evidence immediately
   ansible.builtin.copy:
@@ -26,4 +26,4 @@
     mode: '0600'
   delegate_to: localhost
   become: false
-  no_log: true
+  no_log: "{{ autodeploy_no_log | default(false) }}"

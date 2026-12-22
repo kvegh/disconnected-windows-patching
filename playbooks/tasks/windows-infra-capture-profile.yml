@@ -40,6 +40,7 @@
       ansible.builtin.slurp:
         src: "{{ windows_lifecycle_profile_files.files[0].path }}"
       register: windows_lifecycle_profile_content
+      no_log: "{{ autodeploy_no_log | default(false) }}"
 
     - name: List active NetworkManager connection UUIDs
       ansible.builtin.command:
@@ -59,3 +60,4 @@
           uid: "{{ windows_lifecycle_profile_files.files[0].uid }}"
           gid: "{{ windows_lifecycle_profile_files.files[0].gid }}"
           active: "{{ windows_lifecycle_profile_uuid.stdout | trim in windows_lifecycle_active_profiles.stdout_lines }}"
+      no_log: "{{ autodeploy_no_log | default(false) }}"

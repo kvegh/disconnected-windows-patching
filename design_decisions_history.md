@@ -1,5 +1,36 @@
 # Design decisions history
 
+## Logging switch `autodeploy_no_log` instead of fixed `no_log: true` (2.8.0) — 2026-12-22 23:52 CET
+
+User decision (2026-12-22, during the code review): remove every play-level
+`no_log: true` and use one project switch, managed at job-template level, with
+default `false`. The user pointed to the existing practice of AutoDeploy and the
+AIOps demo; both use `no_log: "{{ autodeploy_no_log | default(false) }}"`
+only on secret-handling tasks, and AutoDeploy maps
+`aap_configuration_secure_logging` to the same switch. Production sets
+`autodeploy_no_log: true` once as a job-template extra variable or in the
+private inventory.
+
+Change: 21 play-level values in `aap-infra.yml` and
+`windows-infra-lifecycle.yml` removed; all task-level values now use the
+switch. Agent choice: the switch also marks the tasks that read, hold or write
+NetworkManager profile bytes (capture, receipts, restore), because those were
+only hidden by the removed play-level values; the VM specification loop lost its
+`no_log` because it holds no secrets. Same variable name as the other projects,
+so one setting controls all; no job template sets it now (default applies).
+Supersedes the 2026-11-23 convention "`no_log: true` only on tasks that carry or
+could print secrets" (value changes, scope stays).
+
+Side effect: the receipt pins the SHA-256 of `windows-infra-lifecycle.yml`;
+receipts written by an earlier version do not match this file. No live 2.7.0
+deployment receipt is recorded, so no known receipt is affected.
+
+Verification: YAML parse of all playbooks; check that every `no_log` sits on a
+task, not a play; 23 lifecycle unit tests passed (1 skipped) on local
+ansible-core 2.14.18. Not run: syntax check of the changed playbooks (pinned
+collections not installed locally), ansible-lint, live AAP run.
+Implementation commit: recorded in the follow-up documentation commit.
+
 ## Keep transferred TODOs concise — 2026-12-13 14:42 CET
 
 The user requested high-level summaries instead of detailed tracker transfers.

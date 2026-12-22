@@ -1,7 +1,10 @@
 # Disconnected Windows patching with AAP
 
-Source version **2.7.0** (authoritative [`VERSION`](VERSION)) adds deployment-only
-removal receipts and exact shared VM consumer evidence. This is the coordinated
+Source version **2.8.0** (authoritative [`VERSION`](VERSION)) replaces every fixed
+`no_log: true` with the shared switch `autodeploy_no_log` (default `false`, see
+[Conventions](#conventions)); no play hides its output any more. Not yet
+deployed or live-tested. Version 2.7.0 added deployment-only
+removal receipts and exact shared VM consumer evidence, the coordinated
 source delivery from 2.6.2. Implementation `1b0ac9b728fd9d61ad8e7c93fc9e415f9cd1f10a` was independently
 verified on remote main; live deployment and cleanup remain unverified.
 
@@ -94,7 +97,7 @@ test AAP. Production/main AAP is excluded. This does not deploy missing use case
 ## Continuation and verified state
 
 The preceding label/source baseline was **2.6.2**, with matching private
-configuration **1.11.2**. The current lifecycle source is **2.7.0**; it does not
+configuration **1.11.2**. The lifecycle source came with **2.7.0**; it does not
 establish a new live application or retirement result. 2.6.1 decides in the snapshot create from libvirt's
 snapshot list whether a VM already has the stage, so a create after a revert
 is a no-op instead of failing (user approval 2026-12-12). 2.6.0 makes every stage snapshot cold through
@@ -533,9 +536,14 @@ on every playbook, `yamllint`, and the walkthrough tests in `demo-with-aap/`.
   (`windows_`, `wsus_`, `nexus_`, `chocolatey_`, `repository_`, `proof_`,
   `snapshot_`); playbook-internal variables by playbook (`fill_`, `import_`,
   `setup_`, ...).
-- `no_log: true` only on tasks that carry or could print secrets (passwords,
-  keys, Nexus API calls with credentials, vault loading); everything else
-  stays visible.
+- `no_log: "{{ autodeploy_no_log | default(false) }}"` only on tasks that
+  carry or could print secrets (passwords, keys, Nexus API calls with
+  credentials, vault loading, NetworkManager profile bytes and the receipts
+  that hold them); never on a play. Same switch as AutoDeploy and the AIOps
+  demo. During development it stays `false`, so job output shows everything,
+  including secrets (user decision 2026-12-20). For production, set
+  `autodeploy_no_log: true` once as an extra variable on the job templates or
+  in the private inventory, and rotate credentials used while it was off.
 - Native certified modules first; inline PowerShell only where no module
   exists (WSUS server API, Windows licensing, Windows Update history, IIS MIME
   map, multipart upload from Windows), each with a comment on the gap.

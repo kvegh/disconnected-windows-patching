@@ -39,4 +39,4 @@
   loop_control:
     label: "{{ item.item.id }} {{ item.item.version }}"
   when: item.json['items'] | length == 0
-  no_log: true
+  no_log: "{{ autodeploy_no_log | default(false) }}"
