@@ -15,7 +15,7 @@ User decisions (2026-12-23, review items #19 and #30):
 
 Verification: strict lint passed (20 files), yamllint passed, syntax check of
 every playbook passed, walkthrough tests not affected. Limit: ansible-core 2.15
-in the lint environment, not 2.20. Implementation commit: recorded in the follow-up documentation commit.
+in the lint environment, not 2.20. Implementation commit: `be0c8e09e290a42fec3029305763a1daf11f8353`.
 
 ## README restructure, runtime baseline, stale statements (2.12.0) — 2026-12-23 03:05 CET
 
