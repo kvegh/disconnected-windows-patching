@@ -10,7 +10,7 @@ and rewrote the WSUS database, so repeat-run checks could not pass. No change
 to the configured values.
 
 Verification: YAML parse. Not run: PowerShell on a WSUS server, live repeat
-run. Implementation commit: recorded in the follow-up documentation commit.
+run. Implementation commit: `db80e6d5a25c3d91cb9ee623758e69fee00bc870`.
 
 ## VMs from AutoDeploy, isolated network job templates (2.10.0) — 2026-12-23 02:40 CET
 
