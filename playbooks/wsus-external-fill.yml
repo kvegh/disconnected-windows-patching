@@ -52,9 +52,16 @@
       ansible.windows.win_powershell:
         script: |
           $subscription = (Get-WsusServer).GetSubscription()
+          $previousStart = $subscription.GetLastSynchronizationInfo().StartTime
           $subscription.StartSynchronizationForCategoryOnly()
           # The status changes a moment after the start; the wait task needs it.
           for ($i = 0; $i -lt 24 -and [string]$subscription.GetSynchronizationStatus() -eq 'NotProcessing'; $i++) { Start-Sleep -Seconds 5 }
+          # A synchronization that never started would let the wait task accept
+          # the result of an older one; a quick one has a new start time.
+          if ([string]$subscription.GetSynchronizationStatus() -eq 'NotProcessing' -and
+              $subscription.GetLastSynchronizationInfo().StartTime -eq $previousStart) {
+              throw 'The WSUS synchronization did not start within 2 minutes.'
+          }
 
     - name: Wait for the category synchronization
       ansible.builtin.include_tasks: tasks/wsus-synchronization-wait.yml
@@ -72,12 +79,20 @@
           if ($categories.Count -ne $Products.Count) { throw "Not every product was found: $($Products -join ', ')" }
           $classes = New-Object Microsoft.UpdateServices.Administration.UpdateClassificationCollection
           $server.GetUpdateClassifications() | Where-Object { $_.Title -in $Classifications } | ForEach-Object { $null = $classes.Add($_) }
+          if ($classes.Count -ne $Classifications.Count) { throw "Not every classification was found: $($Classifications -join ', ')" }
           $subscription = $server.GetSubscription()
           $subscription.SetUpdateCategories($categories)
           $subscription.SetUpdateClassifications($classes)
           $subscription.Save()
+          $previousStart = $subscription.GetLastSynchronizationInfo().StartTime
           $subscription.StartSynchronization()
           for ($i = 0; $i -lt 24 -and [string]$subscription.GetSynchronizationStatus() -eq 'NotProcessing'; $i++) { Start-Sleep -Seconds 5 }
+          # A synchronization that never started would let the wait task accept
+          # the result of an older one; a quick one has a new start time.
+          if ([string]$subscription.GetSynchronizationStatus() -eq 'NotProcessing' -and
+              $subscription.GetLastSynchronizationInfo().StartTime -eq $previousStart) {
+              throw 'The WSUS synchronization did not start within 2 minutes.'
+          }
 
     - name: Wait for the full synchronization
       ansible.builtin.include_tasks: tasks/wsus-synchronization-wait.yml

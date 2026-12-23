@@ -9,6 +9,13 @@
 # the server, then prints the file. The workflow runs it before each stage
 # snapshot, so every snapshot carries the history up to its own state.
 # A desktop shortcut on the server shows the same file in colour.
+# The last task checks the expected result of the stage, so the Deploy and
+# test workflow fails on a wrong patch or application level:
+#   os-patched:    higher OS build and another cumulative update than the
+#                  before-patching line of the same host;
+#   apps-baseline / apps-upgraded: every application at its pinned version
+#                  of that track.
+# before-patching only records the starting point.
 
 - name: Record and show the proof report
   hosts: windows_managed
@@ -90,3 +97,31 @@
         src: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
         arguments: "-NoExit -ExecutionPolicy Bypass -File \"{{ proof_dir }}\\show-proof-log.ps1\""
         dest: 'C:\Users\Public\Desktop\Patch and application proof.lnk'
+
+    - name: Check the result of this stage
+      ansible.builtin.assert:
+        that:
+          - proof_stage != 'os-patched' or (proof_build is version(proof_before[3], '>') and proof_kb.result not in ['-', proof_before[4]])
+          - proof_stage not in ['apps-baseline', 'apps-upgraded'] or proof_wrong_apps | length == 0
+        fail_msg: >-
+          {{ inventory_hostname }} has not reached the expected level of stage {{ proof_stage }}
+          (build {{ proof_build }}, update {{ proof_kb.result }}, wrong applications {{ proof_wrong_apps }});
+          see the proof history above.
+      vars:
+        proof_build: "{{ proof_os.properties.CurrentBuild.value ~ '.' ~ proof_os.properties.UBR.value }}"
+        proof_installed: "{{ ansible_facts.chocolatey.packages | items2dict(key_name='package', value_name='version') }}"
+        # Fields of the last before-patching line of this host:
+        # utc, host, stage, os_build, newest_kb, application versions.
+        proof_before: >-
+          {{ ((proof_history.content | b64decode).splitlines()
+             | select('match', '[^,]*,' ~ inventory_hostname ~ ',before-patching,') | list
+             | last | default(',,,0,-')).split(',') }}
+        # Applications of the stage's track that are not at their pinned version.
+        proof_wrong_apps: >-
+          {%- set wrong = [] -%}
+          {%- for package in chocolatey_packages | selectattr('track', 'equalto', proof_stage | replace('apps-', '') | replace('upgraded', 'upgrade')) -%}
+          {%- if proof_installed[package.id] | default('-') != package.version -%}
+          {%- set _ = wrong.append(package.id) -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {{ wrong }}

@@ -1,6 +1,9 @@
 # Disconnected Windows patching with AAP
 
-Source version **2.10.2** (authoritative [`VERSION`](VERSION)) saves the WSUS
+Source version **2.11.0** (authoritative [`VERSION`](VERSION)) makes the proof
+report fail on a wrong patch or application level and stops stage 3 on an
+unknown WSUS classification or a synchronization that does not start.
+2.10.1 saves the WSUS
 configuration only when a value differs, so a repeat run of Setup Repositories
 reports no change. 2.10.0 moved the four
 VMs to AutoDeploy's generic "Deploy defined VMs" / "Retire VMs" and the
@@ -351,9 +354,11 @@ What it verifies:
 - Stage 5: the approved month is `Ready` on repo-int.
 - Stage 6: `win_updates` ends with no update left and no reboot pending.
 - Stages 7/8: Chocolatey installs exactly the pinned versions.
-- The four proof reports show the expected progression in the job output:
-  OS build and newest KB change between `before-patching` and `os-patched`;
-  application versions change from `-` to baseline to upgrade.
+- Proof report (`proof-report.yml`) fails the workflow when a stage misses its
+  expected level: `os-patched` needs a higher OS build and another cumulative
+  update than the host's `before-patching` line; `apps-baseline` and
+  `apps-upgraded` need every application at its pinned version of that track.
+  The four reports in the job output show the progression.
 
 Reverting a stage snapshot and rerunning the later job templates repeats the
 demo path. Local checks without targets: `ansible-playbook --syntax-check`

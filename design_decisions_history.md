@@ -1,5 +1,26 @@
 # Design decisions history
 
+## Proof report checks results; stage 3 guards (2.11.0) — 2026-12-23 03:01 CET
+
+User decisions (2026-12-23, review items #18, #13, #14):
+- #18: `proof-report.yml` ends with an assert. `os-patched` needs a higher OS
+  build and another cumulative update than the host's last `before-patching`
+  line in the proof log; `apps-baseline`/`apps-upgraded` need every
+  application of that track at its pinned version. Reason: the workflow is the
+  documented end-to-end test, but it only printed results, so a failed patch
+  still ended successful. `before-patching` only records the starting point.
+- #13: stage 3 stops when a configured WSUS classification is not found, like
+  the existing product check. Reason: a typo was silently ignored and the run
+  failed later with a misleading message.
+- #14: both synchronization starts record the last start time first and fail
+  when, after the 2-minute start wait, no synchronization runs and the start
+  time is unchanged. Reason: the wait task could accept an older result.
+
+Verification: YAML parse; the assert expression tested locally with six cases
+(baseline, patched, unpatched, baseline apps complete/incomplete, upgraded
+apps) on ansible-core 2.14.18, all as expected. Not run: PowerShell on WSUS,
+live workflow. Implementation commit: recorded in the follow-up documentation commit.
+
 ## Current AutoDeploy job template names in comments and docs (2.10.2) — 2026-12-23 02:48 CET
 
 Documentation and comments only (README, TODO, demo-switch and snapshot playbook comments): "Shutdown VMs", "Retire VMs" and "Deploy defined VMs" instead of the old "AutoDeploy - …" names; matching private 1.12.1 workflow fix.
