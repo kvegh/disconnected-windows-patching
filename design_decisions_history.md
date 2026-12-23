@@ -12,7 +12,7 @@ Snapshot create/list/revert keep `virsh`: the collection has no snapshot
 module.
 
 Verification: YAML parse. Not run: syntax check (collection not installed
-locally), live jobs. Implementation commit: recorded in the follow-up documentation commit.
+locally), live jobs. Implementation commit: `cf20fe58ebe9d8d6486a8697798ca1adbee9e7d7`.
 
 ## Proof report checks results; stage 3 guards (2.11.0) — 2026-12-23 03:01 CET
 
