@@ -119,17 +119,29 @@
           Languages: "{{ wsus_languages }}"
         script: |
           param([string[]]$Languages)
+          $Ansible.Changed = $false
           $server = Get-WsusServer
+          # Save() writes to the WSUS database; call it only when a value
+          # differs, so a repeat run reports no change.
           $config = $server.GetConfiguration()
-          $config.HostBinariesOnMicrosoftUpdate = $false
-          $config.DownloadExpressPackages = $false
-          $config.DownloadUpdateBinariesAsNeeded = $true
-          $config.AllUpdateLanguagesEnabled = $false
-          $config.SetEnabledUpdateLanguages($Languages)
-          $config.Save()
+          $enabled = @($config.GetEnabledUpdateLanguages())
+          if ($config.HostBinariesOnMicrosoftUpdate -or $config.DownloadExpressPackages -or
+              -not $config.DownloadUpdateBinariesAsNeeded -or $config.AllUpdateLanguagesEnabled -or
+              (Compare-Object $enabled $Languages)) {
+              $config.HostBinariesOnMicrosoftUpdate = $false
+              $config.DownloadExpressPackages = $false
+              $config.DownloadUpdateBinariesAsNeeded = $true
+              $config.AllUpdateLanguagesEnabled = $false
+              $config.SetEnabledUpdateLanguages($Languages)
+              $config.Save()
+              $Ansible.Changed = $true
+          }
           $subscription = $server.GetSubscription()
-          $subscription.SynchronizeAutomatically = $false
-          $subscription.Save()
+          if ($subscription.SynchronizeAutomatically) {
+              $subscription.SynchronizeAutomatically = $false
+              $subscription.Save()
+              $Ansible.Changed = $true
+          }
       become: true
       become_method: ansible.builtin.runas
       become_user: SYSTEM

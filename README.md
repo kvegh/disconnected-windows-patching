@@ -1,6 +1,8 @@
 # Disconnected Windows patching with AAP
 
-Source version **2.10.0** (authoritative [`VERSION`](VERSION)) moves the four
+Source version **2.10.1** (authoritative [`VERSION`](VERSION)) saves the WSUS
+configuration only when a value differs, so a repeat run of Setup Repositories
+reports no change. 2.10.0 moved the four
 VMs to AutoDeploy's generic "Deploy defined VMs" / "Retire VMs" and the
 isolated network to the job templates Setup / Remove Isolated Network (see
 [Infra](#infra-isolated-network-and-vms-2100)); the nested infra playbook is

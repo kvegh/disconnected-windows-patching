@@ -1,5 +1,17 @@
 # Design decisions history
 
+## WSUS configuration saved only on a real change (2.10.1) — 2026-12-23 02:42 CET
+
+User decision (2026-12-23, review item #11): the WSUS configuration task in
+`repositories-setup.yml` reads the current values first and calls `Save()`
+(configuration and subscription) and reports `changed` only when a value
+differs, like the IIS MIME task above it. Reason: every run reported changed
+and rewrote the WSUS database, so repeat-run checks could not pass. No change
+to the configured values.
+
+Verification: YAML parse. Not run: PowerShell on a WSUS server, live repeat
+run. Implementation commit: recorded in the follow-up documentation commit.
+
 ## VMs from AutoDeploy, isolated network job templates (2.10.0) — 2026-12-23 02:40 CET
 
 User decisions (2026-12-23, code review, steps 2 and 3 of the clean-redeploy
