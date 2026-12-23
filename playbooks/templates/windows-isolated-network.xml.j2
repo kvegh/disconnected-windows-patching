@@ -2,11 +2,11 @@
      from libvirt. The DHCP host entries (MAC -> fixed address) of the Windows
      NICs are added by the windows_vm role when it creates each VM. -->
 <network>
-  <name>{{ isolated_network.name }}</name>
+  <name>{{ windows_isolated_network.name }}</name>
   <dns enable='no'/>
-  <ip address='{{ isolated_network.address }}' netmask='{{ isolated_network.netmask }}'>
+  <ip address='{{ windows_isolated_network.address }}' netmask='{{ windows_isolated_network.netmask }}'>
     <dhcp>
-      <range start='{{ isolated_network.dhcp_start }}' end='{{ isolated_network.dhcp_end }}'/>
+      <range start='{{ windows_isolated_network.dhcp_start }}' end='{{ windows_isolated_network.dhcp_end }}'/>
     </dhcp>
   </ip>
 </network>

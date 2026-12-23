@@ -1,12 +1,12 @@
 # Disconnected Windows patching with AAP
 
-Source version **2.9.0** (authoritative [`VERSION`](VERSION)) removes the
-deployment receipts and the exact-restore removal hooks of 2.7.0 (user decision
-2026-12-23): current AutoDeploy no longer reads them, and the goal is a clean
-redeploy, not an exact restore. VMs are retired, with their snapshots, by
-AutoDeploy's generic "Retire VMs". 2.8.0 replaced every fixed `no_log: true`
-with the shared switch `autodeploy_no_log` (see [Conventions](#conventions)).
-Neither version is deployed or live-tested yet.
+Source version **2.10.0** (authoritative [`VERSION`](VERSION)) moves the four
+VMs to AutoDeploy's generic "Deploy defined VMs" / "Retire VMs" and the
+isolated network to the job templates Setup / Remove Isolated Network (see
+[Infra](#infra-isolated-network-and-vms-2100)); the nested infra playbook is
+gone. 2.9.0 removed the deployment receipts and exact-restore hooks, 2.8.0
+introduced the `autodeploy_no_log` switch (see [Conventions](#conventions)).
+None of these versions is deployed or live-tested yet.
 
 Ansible Automation Platform (AAP) patches Windows servers in a
 network without Internet access: Microsoft updates and application packages
@@ -154,7 +154,7 @@ revert deletes the overlay file the VM ran on, the snapshot itself stays.
 
 | Stage | Work | Playbooks | Snapshot |
 |---|---|---|---|
-| 1 | Network, AAP NIC, four VMs (AutoDeploy infra node) | `aap-infra.yml` | `stage-1-OS-install` |
+| 1 | Isolated network and AAP NIC; four VMs (AutoDeploy "Deploy defined VMs") | `isolated-network-setup.yml` | `stage-1-OS-install` |
 | 2 | Host names, update policy, evaluation activation (temporary NIC), repository setup (features, Chocolatey CLI, one reboot, WSUS, Nexus, client sources) | `windows-basics.yml`, `activation-nic.yml`, `windows-activate.yml`, `repositories-setup.yml` | `stage-2-basics-repos` |
 | 3 | repo-ext: WSUS sync, download of the patch month, metadata export; community packages into the external feed, export archive | `wsus-external-fill.yml`, `applications-external-fill.yml` | `stage-3-external-repo-fill` |
 | 4 | repo-int pulls and imports the WSUS export and the package archive | `wsus-internal-import.yml`, `applications-internal-import.yml` | `stage-4-internal-repo-import` |
@@ -205,7 +205,7 @@ A stage snapshot holds the state after that stage:
 
 | Snapshot | State of the VMs | Next live step (job templates) |
 |---|---|---|
-| `stage-1-OS-install` | Freshly cloned Windows VMs (infra node); isolated network, AAP NIC | Configure Windows Basics, Activation NIC (attach), Activate Windows, Activation NIC (detach), Setup Repositories |
+| `stage-1-OS-install` | Freshly cloned Windows VMs (Deploy defined VMs); isolated network, AAP NIC | Configure Windows Basics, Activation NIC (attach), Activate Windows, Activation NIC (detach), Setup Repositories |
 | `stage-2-basics-repos` | Host names, update policy, activated; WSUS, Nexus and Chocolatey set up, clients pointed at repo-int; repositories empty | Fill External WSUS, Fill External Applications |
 | `stage-3-external-repo-fill` | repo-ext holds the patch month and the packages, both exported | Import Internal WSUS, Import Internal Applications |
 | `stage-4-internal-repo-import` | repo-int holds the imported WSUS content and packages; nothing approved | Set Patch Level, Proof Report (`before-patching`) |
@@ -276,74 +276,39 @@ use case from the AutoDeploy use case catalog.
   VM's addresses in both networks (manual image preparation).
 - An AAP deployed by AutoDeploy, with the use case deployer.
 
-### Infra: `playbooks/aap-infra.yml`
+### Infra: isolated network and VMs (2.10.0)
 
-The AutoDeploy use case deployer (infra node, catalog keys
-`infra_repository: kvegh/disconnected-windows-patching`, `infra_ref: main`,
-`infra_playbook: playbooks/aap-infra.yml`) clones this repository and the
--secrets repository and runs, from this checkout:
+Two parts, in this order:
 
-```
-ansible-playbook --vault-id cac@/dev/stdin \
-  -e usecase_target_aap=<AAP VM name> \
-  -e usecase_secrets_dir=<absolute path of the -secrets checkout> \
-  -e autodeploy_secrets_dir=<absolute path of the AutoDeploy private checkout> \
-  playbooks/aap-infra.yml
-```
+1. **Disconnected Windows - Setup Isolated Network**
+   (`playbooks/isolated-network-setup.yml`, survey `windows_aap_vm_name`,
+   the libvirt name of the AAP VM that runs this use case): on the
+   hypervisor the isolated libvirt network (`community.libvirt.virt_net`;
+   no forwarding, no DNS, DHCP range), on the AAP VM a static
+   NetworkManager profile (`redhat.rhel_system_roles.network`), then the
+   AAP VM's NIC in the isolated network (`virsh attach-interface`, live and
+   persistent; community.libvirt has no interface attach). The AAP VM's
+   address comes from its DHCP lease on the hypervisor. Rerun-safe.
+2. **AutoDeploy "Deploy defined VMs"** (AutoDeploy base content) creates the
+   four VMs from their definitions in the AutoDeploy private CaC inventory
+   (`inventory/vms/`, group `windows_vms`) with the shared `windows_vm`
+   role: DHCP host entries for every NIC (management and isolated network),
+   a full copy of the base image to `/opt/vms/<name>.qcow2`, virt-install,
+   a wait for the WinRM login, and the CMDB record. Run it on the AAP that
+   got the isolated NIC: the WinRM wait reaches the isolated VMs through it.
 
-The AutoDeploy private repository is the shared storage for values several
-use cases need (user decision 2026-11-24, don't copy); the use case keeps no
-copies. From its vault (`usecases/autodeploy/env_variables.yml`, same vault
-password, path in the -secrets `aap-infra/windows-infra.yml`) come the SSH
-key of the automation account
-(`vaulted_controller_credentials_hypervisor_ssh_key_data`) and the
-base images' local Administrator password
-(`vaulted_windows_base_image_admin_password`): the infra playbook reads them
-from the checkout `autodeploy_secrets_dir` (AutoDeploy v0.5.0 or later), the
-AAP credentials "Disconnected Windows Hypervisor SSH" and "Disconnected
-Windows Managed Hosts" reference them by name (the deployer's config and
-content nodes load the AutoDeploy vault before the use case tree).
+The paired removal is **Disconnected Windows - Remove Isolated Network**
+(`playbooks/isolated-network-remove.yml`): detach the AAP VM's NIC (by
+MAC), remove its profile, remove the network. It touches nothing else.
 
-Localhost is the only inventory; the playbook loads `aap-infra/*.yml` and
-`env_variables.yml` from the -secrets checkout and adds the hypervisor, the
-AAP VM (through the hypervisor as jump host) and the four Windows VMs itself.
-The AAP VM's address is not configured: AutoDeploy gives its AAP VMs DHCP
-addresses (several AAPs can share the hypervisor), so the playbook reads it
-from the VM's DHCP lease on the hypervisor (`community.libvirt.virt`,
-`get_ifaddresses`) by the name `usecase_target_aap`.
-
-The four VMs are created by the shared role `windows_vm` of AutoDeploy
-(`aap-autodeploy-configascode`, `playbooks/roles/windows_vm/`; user decision
-2026-12-08), called on the hypervisor with the private VM list
-`windows_infra_vms`: for every VM that is not defined yet a DHCP host entry for
-each NIC (management and isolated network), a full sparse copy of the base
-image to `<vm_dir>/<name>.qcow2`, virt-install (q35, SATA, e1000e, VNC on
-127.0.0.1, UEFI for the 2025 image, not autostarted) and a wait for the WinRM
-login. The playbook creates the isolated network (DHCP range only) before the
-role runs, so the role adds the isolated host entries to it. The deployer
-puts AutoDeploy's `playbooks/roles` on `ANSIBLE_ROLES_PATH`; a run by hand
-needs the same. The playbook is rerunnable and leaves existing networks, NICs
-and VMs (including their DHCP entries) alone.
-
-Every VM created in the run gets its evaluation rearmed (`slmgr.vbs /rearm`,
-then a reboot) right after the first WinRM wait, so each fresh clone starts a
-full evaluation period; a 2022 clone would otherwise inherit the base image's
-fixed expiry (user decision 2026-11-24). VMs that already existed are skipped (the role's `windows_vm_created`),
-because the rearm count is limited (6 left on the 2022 image, 1 on the 2025
-image). The activation stays in stage 2.
-
-It needs from the deployer's execution environment: `ansible.windows`
-(WinRM connection, facts), `redhat.rhel_system_roles`
-(network role), `community.libvirt` (the AAP VM's address, the `windows_vm`
-role), Python `pywinrm`,
-an SSH client. `collections/requirements.yml`
-lists the same pins; the AAP project sync installs it for the job templates.
-The recorded complete runs exercised these dependencies; the former
-first-deploy qualification is historical. Check a changed runtime against the
-current requirements and the verification limits above before an authorized run.
-
-The deployer must run on the target AAP itself: the OS check at the end
-reaches the isolated hosts through the AAP VM's new NIC.
+The evaluation rearm and the OS version check moved to stage 2
+(`windows-basics.yml`): each VM is rearmed once (`slmgr.vbs /rearm`, reboot),
+recorded by a marker file, because the rearm count is limited (6 left on the
+2022 image, 1 on the 2025 image); a 2022 clone would otherwise inherit the
+base image's fixed expiry (user decision 2026-11-24). The marker is an agent
+choice (2.10.0); it replaces "only VMs created in this run" of the former
+infra playbook. The stage-1 snapshot is taken before the rearm, so a revert to
+stage 1 also reverts the marker and the rearm count.
 
 ### AAP content
 
@@ -351,29 +316,32 @@ The deployer's content node applies `aap-content/` of the -secrets repository:
 custom credential type "Nexus admin" and the credentials, inventory, project
 (this repository), job templates and the workflow
 **Disconnected Windows - Deploy and test** (no survey). The workflow starts
-with the shutdown and the snapshot `stage-1-OS-install` of the VMs the infra
-node created and ends with `stage-8-apps-upgraded`; every snapshot node is
+with the shutdown and the snapshot `stage-1-OS-install` of the VMs that
+"Deploy defined VMs" created and ends with `stage-8-apps-upgraded`; every snapshot node is
 preceded by "AutoDeploy - Shutdown VMs" (AutoDeploy base content of the
 AAP).
 
 **AutoDeploy - Retire VMs** (AutoDeploy base content, use case
 `Disconnected Windows`) removes the four VMs with all their snapshots and
-files (`<name>.qcow2`, `<name>-<stage>.qcow2`, `<name>-<stage>.nvram`); the
-infra node creates them again.
+files (`<name>.qcow2`, `<name>-<stage>.qcow2`, `<name>-<stage>.nvram`), their
+DHCP entries and their CMDB records; "Deploy defined VMs" creates them again.
+
+**Clean redeploy order:** AutoDeploy - Retire VMs (the four VMs) → Remove
+Isolated Network → Setup Isolated Network → AutoDeploy - Deploy defined VMs →
+Deploy and test.
 
 ## Automated functional tests
 
 The end-to-end test is the workflow itself, run on freshly created VMs:
 
-1. AutoDeploy - Retire VMs (if VMs exist), then the deployer's infra node
-   (`aap-infra.yml`).
+1. The clean redeploy order above, up to and including Deploy defined VMs.
 2. Workflow **Disconnected Windows - Deploy and test**; every run leaves the
    eight cold demo snapshots.
 
 What it verifies:
 
-- aap-infra: every VM answers WinRM and runs the configured Windows Server
-  version.
+- Deploy defined VMs: every VM answers WinRM; stage 2 checks that it runs
+  the configured Windows Server version.
 - Stage 2: activation succeeds (license status 1); the internal WSUS and the
   internal feed answer from both managed servers.
 - Stage 3/4: every update file and package is checked against its SHA1/SHA512
@@ -410,9 +378,12 @@ on every playbook, `yamllint`, and the walkthrough tests in `demo-with-aap/`.
 
 ## Configuration reference
 
-Set in the -secrets repository (AAP inventory variables of
-`aap-content/`, infra values in `aap-infra/`):
+Set in the -secrets repository (`inventory/hosts.yml`, read by AAP from Git);
+the VM definitions are in the AutoDeploy private CaC inventory:
 
+- Isolated network: `windows_isolated_network` (name, address, netmask,
+  DHCP range), `windows_aap_isolated_nic` (profile name, MAC, address);
+  host var `windows_version` (OS check).
 - Windows: `windows_wait_timeout`, `windows_staging_dir`, `windows_vm_dir`,
   `windows_activation_network`, host vars `windows_activation_mac`,
   `windows_nvram_file` (group `windows_uefi`).

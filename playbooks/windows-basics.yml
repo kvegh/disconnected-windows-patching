@@ -1,9 +1,10 @@
 ---
-# Stage 2, first step: host names and the Windows Update client policy.
+# Stage 2, first step: evaluation rearm, OS check, host names and the Windows
+# Update client policy.
 #
 # Addresses need no guest configuration: libvirt DHCP hands every NIC its
-# fixed address (aap-infra.yml). The host name reboot is left to the single
-# reboot of the repository setup.
+# fixed address (AutoDeploy's Deploy defined VMs). The host name reboot is
+# left to the single reboot of the repository setup.
 #
 # The policy is set before the evaluation activation opens a temporary
 # Internet path: automatic updates stay off on all four servers, and the
@@ -14,6 +15,7 @@
   gather_facts: false
   vars:
     basics_wsus_url: "http://{{ hostvars[groups['wsus_internal'][0]].ansible_host }}:{{ wsus_port }}"
+    basics_rearm_marker: 'C:\ProgramData\windows-demo-rearmed.txt'
     basics_update_policy_key: 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
     basics_policy_all:
       - {path: '{{ basics_update_policy_key }}\AU', name: NoAutoUpdate, data: 1, type: dword}
@@ -26,6 +28,40 @@
     - name: Wait for WinRM
       ansible.builtin.wait_for_connection:
         timeout: "{{ windows_wait_timeout }}"
+
+    # Every fresh clone gets a full evaluation period (user decision
+    # 2026-11-24): a 2022 clone inherits the base image's fixed expiry, and
+    # the rearm count is limited (6 left on the 2022 image, 1 on the 2025
+    # image), so each VM is rearmed once; a marker file records it. Reverting
+    # to the stage-1 snapshot also reverts the marker and the count.
+    - name: Look for the rearm marker
+      ansible.windows.win_stat:
+        path: '{{ basics_rearm_marker }}'
+      register: basics_rearmed
+
+    - name: Rearm the evaluation once and reboot
+      when: not basics_rearmed.stat.exists
+      block:
+        - name: Rearm the evaluation
+          ansible.windows.win_command: cscript //nologo C:\Windows\System32\slmgr.vbs /rearm
+          changed_when: true
+
+        - name: Record the rearm
+          ansible.windows.win_file:
+            path: '{{ basics_rearm_marker }}'
+            state: touch
+
+        - name: Reboot after the rearm
+          ansible.windows.win_reboot:
+
+    - name: Read the installed OS
+      ansible.builtin.setup:
+        gather_subset: [distribution]
+
+    - name: Check that the VM runs the configured Windows Server version
+      ansible.builtin.assert:
+        that: ("Windows Server " ~ windows_version) in ansible_facts.distribution
+        fail_msg: "{{ inventory_hostname }} runs {{ ansible_facts.distribution }}, not Windows Server {{ windows_version }}"
 
     - name: Set the host name
       ansible.windows.win_hostname:

@@ -81,7 +81,7 @@
       loop: "{{ snapshot_nvram_vms | intersect(snapshot_missing) }}"
       when: snapshot_action == 'create'
 
-    # sda: the disk is attached on the SATA bus (see aap-infra.yml).
+    # sda: the disk is attached on the SATA bus (AutoDeploy windows_vm role).
     - name: Take the disk-only snapshot
       ansible.builtin.command:
         argv:

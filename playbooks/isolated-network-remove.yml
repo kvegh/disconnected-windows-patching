@@ -1,0 +1,73 @@
+---
+# Job template "Disconnected Windows - Remove Isolated Network", the paired
+# removal of isolated-network-setup.yml. Run it after AutoDeploy's
+# "Retire VMs" has removed the four Windows VMs: removing the network also
+# removes the DHCP host entries of their isolated NICs.
+#
+# Removes, by their configured names: the AAP VM's NIC (by MAC), its
+# NetworkManager profile and the isolated network. Rerun-safe: parts that are
+# already gone are skipped. Nothing else is touched.
+#
+# Input and settings: as in isolated-network-setup.yml.
+
+- name: Detach the AAP VM's isolated NIC
+  hosts: hypervisor
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Require the AAP VM name
+      ansible.builtin.assert:
+        that: windows_aap_vm_name | default('') | length > 0
+        fail_msg: Set windows_aap_vm_name to the libvirt name of the AAP VM.
+        quiet: true
+
+    # community.libvirt has no interface attach or detach; virsh fills the gap.
+    - name: Read the AAP VM's NICs
+      ansible.builtin.command:
+        argv: [virsh, --connect, 'qemu:///system', domiflist, "{{ windows_aap_vm_name }}"]
+      register: aap_vm_nics
+      changed_when: false
+
+    # The device goes first: NetworkManager would create its own DHCP profile
+    # for a device whose profile was removed.
+    - name: Detach the NIC
+      ansible.builtin.command:
+        argv:
+          - virsh
+          - --connect
+          - qemu:///system
+          - detach-interface
+          - "{{ windows_aap_vm_name }}"
+          - network
+          - --mac
+          - "{{ windows_aap_isolated_nic.mac }}"
+          - --live
+          - --config
+      when: windows_aap_isolated_nic.mac | lower in aap_vm_nics.stdout | lower
+      changed_when: true
+
+    - name: Read the AAP VM's address from its DHCP lease
+      ansible.builtin.import_tasks: tasks/aap-vm-add.yml
+
+- name: Remove the AAP VM's profile for the isolated NIC
+  hosts: aap_vm
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Remove the NetworkManager profile
+      ansible.builtin.include_role:
+        name: redhat.rhel_system_roles.network
+      vars:
+        network_connections:
+          - name: "{{ windows_aap_isolated_nic.connection_name }}"
+            persistent_state: absent
+
+- name: Remove the isolated network
+  hosts: hypervisor
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Stop and remove the isolated network
+      community.libvirt.virt_net:
+        name: "{{ windows_isolated_network.name }}"
+        state: absent

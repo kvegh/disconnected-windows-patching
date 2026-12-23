@@ -7,10 +7,10 @@
   const steps = [
     {
       title: 'Deploy the servers',
-      description: 'The infra playbook creates the isolated network, gives AAP a NIC in it and starts the external repository, the internal repository and the Windows Server 2022 and 2025 VMs in parallel. Snapshot stage-1-OS-install.',
-      short: 'One infra run: network, AAP NIC, four VMs.',
-      source: 'playbooks/aap-infra.yml',
-      example: '- name: Create and start the Windows VMs\n  ansible.builtin.command:\n    argv: "{{ virt_install_argv + nic_argv + boot_argv }}"\n  loop: "{{ windows_vms }}"\n  when: item.name not in defined_vms.stdout_lines',
+      description: 'Setup Isolated Network creates the isolated network and gives AAP a NIC in it; AutoDeploy\'s generic Deploy defined VMs then creates the external repository, the internal repository and the Windows Server 2022 and 2025 VMs. Snapshot stage-1-OS-install.',
+      short: 'Isolated network and AAP NIC, then the four VMs.',
+      source: 'playbooks/isolated-network-setup.yml',
+      example: '- name: Define the isolated network\n  community.libvirt.virt_net:\n    name: "{{ windows_isolated_network.name }}"\n    state: present\n    xml: "{{ lookup(\'ansible.builtin.template\', \'windows-isolated-network.xml.j2\') }}"',
       flow: 'Fixed addresses come from libvirt DHCP host entries.'
     },
     {

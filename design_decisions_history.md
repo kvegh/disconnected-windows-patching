@@ -1,5 +1,36 @@
 # Design decisions history
 
+## VMs from AutoDeploy, isolated network job templates (2.10.0) — 2026-12-23 02:40 CET
+
+User decisions (2026-12-23, code review, steps 2 and 3 of the clean-redeploy
+plan): the four VMs move to AutoDeploy's generic base Windows VM deployment
+("Deploy defined VMs" / "Retire VMs", definitions in the AutoDeploy private
+CaC inventory); the isolated network gets separate setup and remove job
+templates instead of a workflow node. Reason: current AutoDeploy no longer
+runs the nested infra playbook, and the goal is a clean redeploy.
+
+Change: new `playbooks/isolated-network-setup.yml` and
+`playbooks/isolated-network-remove.yml` with `playbooks/tasks/aap-vm-add.yml`
+(the AAP VM's lease address); the network now uses
+`community.libvirt.virt_net` (state present/active, autostart; removal
+absent) instead of four `virsh` commands; NIC attach/detach stays `virsh`
+because community.libvirt has no interface attach. Removal order: detach the
+NIC, remove its profile (network role, `persistent_state: absent`), remove
+the network. `aap-infra.yml` and `tasks/windows-infra-context.yml` removed:
+no vault loading, temporary SSH key or VM creation here any more. The
+evaluation rearm and OS check moved to `windows-basics.yml`.
+
+Agent choices: rearm once per VM guarded by a marker file (replaces "only VMs
+created in this run"); the AAP VM name is a survey answer
+(`windows_aap_vm_name`); removal detaches the device before removing the
+profile, so NetworkManager does not create its own DHCP profile. Companion
+changes: Windows CaC 1.12.0 `00e96e8`, AutoDeploy CaC 1.67.0 `26df477`.
+
+Verification: YAML parse; walkthrough tests passed; `virt_net` 2.4.0 state
+behavior read from the module source. Not run: syntax check of the new
+playbooks (collections not installed locally), lint, any job.
+Implementation commit: recorded in the follow-up documentation commit.
+
 ## Receipt engine removed (2.9.0) — 2026-12-23 02:23 CET
 
 User decision (2026-12-23, during the code review, step 1 of the clean-redeploy

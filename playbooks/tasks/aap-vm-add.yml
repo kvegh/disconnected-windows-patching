@@ -1,0 +1,30 @@
+---
+# Runs on the hypervisor. AutoDeploy gives every AAP VM a DHCP address on the
+# management network, so the address is looked up by the VM's libvirt name.
+- name: Read the AAP VM's DHCP lease
+  community.libvirt.virt:
+    name: "{{ windows_aap_vm_name }}"
+    command: get_ifaddresses
+    flags: [lease]
+  register: aap_vm_leases
+
+# IPv4 (type 0) only; the isolated NIC has a static address, no lease.
+- name: Pick the AAP VM's IPv4 lease address
+  ansible.builtin.set_fact:
+    aap_vm_address: >-
+      {{ aap_vm_leases | dict2items | map(attribute='value') | selectattr('addrs', 'defined')
+         | map(attribute='addrs') | flatten | selectattr('type', 'equalto', 0)
+         | map(attribute='addr') | first | default('') }}
+
+- name: Require the AAP VM's address
+  ansible.builtin.assert:
+    that: aap_vm_address | length > 0
+    fail_msg: "{{ windows_aap_vm_name }} has no DHCP lease on the hypervisor; is it running?"
+    quiet: true
+
+- name: Add the AAP VM
+  ansible.builtin.add_host:
+    name: "{{ windows_aap_vm_name }}"
+    groups: aap_vm
+    ansible_host: "{{ aap_vm_address }}"
+    ansible_ssh_common_args: "{{ ansible_ssh_common_args | default(omit) }}"
