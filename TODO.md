@@ -40,13 +40,20 @@ Deferred summaries; resume only with user direction. Scores are agent estimates.
   content" run (per-run approval), then one full Deploy and test run. Check
   there that the managed VMs are shut off within the generic job's escalation
   and that each snapshot node passes its shut-off check.
-- **Apply and test 2.7.0 to 2.12.0**: none of these versions has run live
-  (AutoDeploy VM jobs, isolated network job templates, proof checks, WSUS
-  save on change, `community.libvirt.virt`). Next safe step after approval:
-  one content apply, the clean redeploy order in the README, one full Deploy
-  and test run with the proof report.
+- **Apply and test 2.7.0 to 2.15.1** (not approved yet, review step 5): none
+  of these versions has run live (AutoDeploy VM jobs, isolated network job
+  templates, usecase-infra workflow, shared "Configure Windows OS" and
+  "Record Windows KB" with the CMDB KB table, proof checks, WSUS guards,
+  `community.libvirt.virt`, rerun-safe activation NIC, EULA standing
+  approval). Prerequisites: reapply AutoDeploy Base (stage 70, AutoDeploy
+  2.8.0 or later) on the target AAP; the target AAP runs on the hypervisor of
+  the four VM definitions. Since AutoDeploy 2.11.0 the deployer only creates
+  AAP objects, so start "Deploy windows_patching Infrastructure" explicitly.
+  Then the clean redeploy order in the README and one full Deploy and test
+  run; check the proof asserts and the CMDB KB records (before patching may
+  show "unknown" if a base image lists no RollupFix package).
 - **Runtime gaps** (README "Runtime baseline"): verify that `pywinrm` is in
   the EE `ee-proj-aap-cac` 2.0.0; no EE build definition was found.
-- **AAP object removal**: AutoDeploy has no use-case removal from AAP (user
-  direction 2026-12-17: out of current scope). Removal of the owned AAP
-  objects is unimplemented and unverified; the private README lists them.
+- **AAP object removal**: AutoDeploy 2.10.0 added the generic "Retire AAP
+  UseCases"; it is not yet verified for this use case. The private README
+  lists the owned and shared objects.
