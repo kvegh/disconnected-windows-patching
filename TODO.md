@@ -2,6 +2,14 @@
 
 Deferred summaries; resume only with user direction. Scores are agent estimates.
 
+- **Remove the own Windows firewall rule** (user decision 2026-12-23,
+  **7/10**): VMs on internal and disconnected networks have no firewall; the
+  shared AutoDeploy job "Configure Windows OS" turns the Windows firewall off
+  (AutoDeploy 2.13.1). The firewall rule task in
+  `playbooks/repositories-setup.yml` and its private input
+  `repository_firewall_remote_addresses` (secrets `hosts.yml`) are dead code.
+  Remove both and their references; the user approved the removal and
+  reviews this repository.
 - **Isolated execution node** (`bead-wd-0gnz.45.2`, **6/10**): replace the AAP
   VM's second NIC with an execution node after capacity/mesh review. Verify
   intended jobs reach isolated targets before removing the existing shortcut.
