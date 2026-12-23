@@ -1,5 +1,18 @@
 # Design decisions history
 
+## After-patching KB record by "Record Windows KB" — 2026-12-23 09:20 CET
+
+User decision (2026-12-23): after "Patch Managed Windows", the Deploy and test
+workflow node `kb-record-after-patching` runs AutoDeploy's small shared job
+"Record Windows KB" (AutoDeploy 2.8.0 / private 1.71.0) instead of rerunning
+"Configure Windows OS": only the CMDB KB record is needed after patching, and
+the logic exists once in AutoDeploy. Copying the CMDB code into the patch
+playbook was rejected (duplicate code; AutoDeploy repository write token in
+the use case).
+
+Verification: YAML parse. Not run: live workflow. Implementation commit:
+recorded in the follow-up documentation commit.
+
 ## Rearm, OS check and host names moved to AutoDeploy; WSUS prerequirements (2.14.0) — 2026-12-23 03:42 CET
 
 User decisions (2026-12-23, through the coordinator, Beads ccng-wd-gurc):
