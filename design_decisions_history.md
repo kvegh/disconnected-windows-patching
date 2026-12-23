@@ -1,5 +1,22 @@
 # Design decisions history
 
+## Rerun-safe activation NIC; strict lint configuration (2.13.0) — 2026-12-23 03:11 CET
+
+User decisions (2026-12-23, review items #19 and #30):
+- #19: `activation-nic.yml` reads the live NICs first and attaches only a
+  missing activation NIC. Reason (user): restarting an interrupted deployment
+  must not fail on a NIC that is still attached.
+- #30: `.ansible-lint` (profile `production`, strict) and `.yamllint` (project
+  style) added; README gives the commands and the last result. The user
+  approved installing ansible-lint and yamllint with pip on the development VM
+  only (local virtual environment). Agent choices: ansible-lint 6.22.2, the
+  newest version for the host's Python 3.9; `redhat.rhel_system_roles.network`
+  mocked because the collection is Hub-only.
+
+Verification: strict lint passed (20 files), yamllint passed, syntax check of
+every playbook passed, walkthrough tests not affected. Limit: ansible-core 2.15
+in the lint environment, not 2.20. Implementation commit: recorded in the follow-up documentation commit.
+
 ## README restructure, runtime baseline, stale statements (2.12.0) — 2026-12-23 03:05 CET
 
 User decisions (2026-12-23, review items #25, #26, #28, #29; documentation

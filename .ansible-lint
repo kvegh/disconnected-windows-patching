@@ -1,0 +1,10 @@
+---
+# Strict lint: ansible-lint --strict (README, Automated functional tests).
+profile: production
+exclude_paths:
+  - demo-with-aap/
+  - .github/
+# redhat.rhel_system_roles comes only from Automation Hub (not Galaxy), so a
+# local lint run without Hub access cannot install it; the role is mocked.
+mock_roles:
+  - redhat.rhel_system_roles.network

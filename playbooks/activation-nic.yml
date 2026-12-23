@@ -18,24 +18,38 @@
   vars:
     activation_vms: "{{ groups['windows'] | map('extract', hostvars) | selectattr('windows_activation_mac', 'defined') }}"
   tasks:
-    - name: Attach the activation NICs
+    # A rerun after an interrupted deployment finds the NIC still attached;
+    # attaching the same MAC again would fail.
+    - name: Read the live NICs of the VMs
+      ansible.builtin.command:
+        argv: [virsh, domiflist, "{{ item.inventory_hostname }}"]
+      loop: "{{ activation_vms }}"
+      loop_control:
+        label: "{{ item.inventory_hostname }}"
+      register: activation_nics
+      changed_when: false
+      when: nic_state == 'attach'
+
+    - name: Attach the missing activation NICs
       ansible.builtin.command:
         argv:
           - virsh
           - attach-interface
-          - "{{ item.inventory_hostname }}"
+          - "{{ item.item.inventory_hostname }}"
           - network
           - "{{ windows_activation_network }}"
           - --mac
-          - "{{ item.windows_activation_mac }}"
+          - "{{ item.item.windows_activation_mac }}"
           - --model
           - e1000e
           - --live
-      loop: "{{ activation_vms }}"
+      loop: "{{ activation_nics.results }}"
       loop_control:
-        label: "{{ item.inventory_hostname }}"
+        label: "{{ item.item.inventory_hostname }}"
       changed_when: true
-      when: nic_state == 'attach'
+      when:
+        - nic_state == 'attach'
+        - item.item.windows_activation_mac | lower not in item.stdout | lower
 
     - name: Detach the activation NICs
       ansible.builtin.command:

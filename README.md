@@ -16,12 +16,12 @@ old AD code stay in the Git history (`archive/` at commit `3b60eaa`).
 
 ## Status
 
-Current source version: **2.12.0** (authoritative [`VERSION`](VERSION)),
+Current source version: **2.13.0** (authoritative [`VERSION`](VERSION)),
 published on `main`. The last complete live run used **2.4.0**
 (December 8–9: fresh deploy and all eight stages with snapshots). Versions
-2.5.0 to 2.12.0 are not applied to any AAP and not live-tested, so nothing
+2.5.0 to 2.13.0 are not applied to any AAP and not live-tested, so nothing
 since 2.8.0 (`autodeploy_no_log`, AutoDeploy VM jobs, isolated network job
-templates, proof checks, `community.libvirt.virt`) has run live. Open work,
+templates, proof checks, `community.libvirt.virt`, rerun-safe activation NIC) has run live. Open work,
 gaps and next steps are in [TODO.md](TODO.md). The history of all changes
 and their test evidence is in the
 [decision history](design_decisions_history.md). Before a new live run,
@@ -319,8 +319,22 @@ What it verifies:
   The four reports in the job output show the progression.
 
 Reverting a stage snapshot and rerunning the later job templates repeats the
-demo path. Local checks without targets: `ansible-playbook --syntax-check`
-on every playbook, `yamllint`, and the walkthrough tests in `demo-with-aap/`.
+demo path. Local checks without targets (configuration in `.ansible-lint` and
+`.yamllint`):
+
+```sh
+ansible-galaxy collection install -r collections/requirements.yml -p <dir>
+ANSIBLE_COLLECTIONS_PATH=<dir> ansible-lint --strict playbooks/*.yml playbooks/tasks/*.yml
+yamllint .
+ansible-playbook --syntax-check -i localhost, playbooks/<playbook>.yml
+node --test demo-with-aap/tests/*.test.cjs
+```
+
+`redhat.rhel_system_roles` is only on Automation Hub; without Hub access its
+`network` role is mocked by `.ansible-lint`. Last local result (2026-12-23,
+2.13.0): strict `production` profile passed on 20 files, yamllint and all
+syntax checks passed. Limit: ansible-lint 6.22.2 on ansible-core 2.15 (the
+host has Python 3.9), not the EE's ansible-core 2.20.
 
 ## Conventions
 
