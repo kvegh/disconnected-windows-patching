@@ -2,7 +2,7 @@
 # Start the VMs of one demo: the second node of the workflows "Disconnected
 # Windows - switch demo to Windows Patching" and "... to AD-AAP". Both demos
 # do not fit into the hypervisor's RAM at once; the workflow's first node,
-# AutoDeploy's generic "AutoDeploy - Shutdown VMs" (guest shutdown, ACPI,
+# AutoDeploy's generic "Shutdown VMs" (guest shutdown, ACPI,
 # power off; user decision 2026-12-12), shuts the other demo's VMs down, and
 # this job only runs after it succeeded. The VMs start with their last state:
 # plain start, no snapshot revert, no recreation.

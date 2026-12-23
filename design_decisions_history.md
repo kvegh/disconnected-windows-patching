@@ -1,5 +1,13 @@
 # Design decisions history
 
+## Current AutoDeploy job template names in comments and docs (2.10.2) — 2026-12-23 02:48 CET
+
+Documentation and comments only (README, TODO, demo-switch and snapshot playbook comments): "Shutdown VMs", "Retire VMs" and "Deploy defined VMs" instead of the old "AutoDeploy - …" names; matching private 1.12.1 workflow fix.
+
+Reason: the workflows called "AutoDeploy - Shutdown VMs" with the old variables `usecase_name`/`usecase_vm_names`. Current AutoDeploy names its job templates "Shutdown VMs", "Retire VMs" and "Deploy defined VMs" and expects `vm_names` as comma-separated inventory host names. The test would have failed at the first shutdown node.
+
+Verification: YAML parse of all CaC files. Not run: live workflow. Implementation commit: recorded in the follow-up documentation commit.
+
 ## WSUS configuration saved only on a real change (2.10.1) — 2026-12-23 02:42 CET
 
 User decision (2026-12-23, review item #11): the WSUS configuration task in

@@ -7,7 +7,7 @@
 #   snapshot_action   create (default) or revert
 #
 # Create: the VMs must already be shut off (always a cold snapshot; the
-# workflow runs AutoDeploy's generic "AutoDeploy - Shutdown VMs" in front of
+# workflow runs AutoDeploy's generic "Shutdown VMs" in front of
 # every snapshot node). A VM still running fails the run before any snapshot.
 # Then, for each VM without the stage snapshot, copy the UEFI VM's NVRAM and
 # take an external disk-only snapshot (libvirt writes a new overlay file, the
@@ -44,7 +44,7 @@
       failed_when: snapshot_destroy.rc != 0 and 'is not running' not in snapshot_destroy.stderr
       when: snapshot_action == 'revert'
 
-    # No shutdown here: "AutoDeploy - Shutdown VMs" (guest shutdown, ACPI,
+    # No shutdown here: "Shutdown VMs" (guest shutdown, ACPI,
     # power off) runs before every snapshot; this only checks its result.
     - name: List the running VMs
       ansible.builtin.command:
@@ -56,7 +56,7 @@
     - name: Fail when a Windows VM is still running
       ansible.builtin.fail:
         msg: >-
-          Shut the VMs down first with the job template AutoDeploy - Shutdown VMs.
+          Shut the VMs down first with the job template Shutdown VMs.
           Still running: {{ windows_vms | intersect(snapshot_running.stdout_lines) | join(', ') }}
       when:
         - snapshot_action == 'create'

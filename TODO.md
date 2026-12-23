@@ -27,15 +27,15 @@ Deferred summaries; resume only with user direction. Scores are agent estimates.
   Shutdown VMs" (guest shutdown over WinRM, then ACPI, then power off), which
   replaces the in-guest-shutdown open point of 2026-11-27. Not applied to any
   AAP yet: needs a "Deploy UseCase AAP content" run (per-run approval) on an
-  AAP whose base content has "AutoDeploy - Shutdown VMs" and whose AutoDeploy
+  AAP whose base content has "Shutdown VMs" and whose AutoDeploy
   vault reads both use case repositories, then one switch in each direction.
   Check there that the managed VMs on the isolated network are reached over
   WinRM by the AutoDeploy job; if not, they fall through to ACPI/power off.
   The same apply removes the shutdown and destroy job templates (2.5.4 /
-  private 1.9.0, `state: absent`); retire is then "AutoDeploy - Retire VMs",
+  private 1.9.0, `state: absent`); retire is then "Retire VMs",
   also untested for this use case.
 - **Apply and test the cold stage snapshots** (2.6.0 / private 1.10.0, user
-  decisions 2026-12-12): "AutoDeploy - Shutdown VMs" before every snapshot
+  decisions 2026-12-12): "Shutdown VMs" before every snapshot
   node, no quick run. Not applied to any AAP yet: needs a "Deploy UseCase AAP
   content" run (per-run approval), then one full Deploy and test run. Check
   there that the managed VMs are shut off within the generic job's escalation

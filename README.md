@@ -1,6 +1,6 @@
 # Disconnected Windows patching with AAP
 
-Source version **2.10.1** (authoritative [`VERSION`](VERSION)) saves the WSUS
+Source version **2.10.2** (authoritative [`VERSION`](VERSION)) saves the WSUS
 configuration only when a value differs, so a repeat run of Setup Repositories
 reports no change. 2.10.0 moved the four
 VMs to AutoDeploy's generic "Deploy defined VMs" / "Retire VMs" and the
@@ -50,11 +50,11 @@ The preceding label/source baseline was **2.6.2**, with matching private
 configuration **1.11.2**. 2.6.1 decides in the snapshot create from libvirt's
 snapshot list whether a VM already has the stage, so a create after a revert
 is a no-op instead of failing (user approval 2026-12-12). 2.6.0 makes every stage snapshot cold through
-AutoDeploy's generic "AutoDeploy - Shutdown VMs" and removes the quick run
+AutoDeploy's generic "Shutdown VMs" and removes the quick run
 without snapshots (user decisions 2026-12-12). 2.5.0 changes the demo switch to AutoDeploy's
 generic shutdown (see below); 2.5.4 removes the use case's own shutdown and
 destroy playbooks, replaced by AutoDeploy's generic "AutoDeploy - Shutdown
-VMs" and "AutoDeploy - Retire VMs". Those historical entries do not establish
+VMs" and "Retire VMs". Those historical entries do not establish
 live acceptance of the current source. Start with this README, the
 [decision history](design_decisions_history.md) and [remaining work](TODO.md).
 AutoDeploy owns the common `windows_vm` role and use-case deployer; this
@@ -144,11 +144,11 @@ The workflow runs the stages in order. After each stage all four VMs are shut
 down and get a cold, disk-only snapshot with the same name; a demo starts by
 reverting to one of them. Every snapshot is cold; there is no run without
 snapshots. In front of each snapshot node the workflow runs AutoDeploy's
-generic **AutoDeploy - Shutdown VMs** (use case `Disconnected Windows`, VMs
+generic **Shutdown VMs** (use case `Disconnected Windows`, VMs
 `all`: guest shutdown over WinRM, then ACPI, then power off). The snapshot
 playbook itself shuts nothing down: a VM still running fails the run before
 any snapshot is taken ("Shut the VMs down first with the job template
-AutoDeploy - Shutdown VMs."). The standalone job template **Disconnected
+Shutdown VMs."). The standalone job template **Disconnected
 Windows - Snapshot VMs** with `create` needs the same shutdown first.
 A VM whose libvirt snapshot list already has the stage is skipped (its NVRAM
 is not copied again), so create is rerunnable, also after a revert: the
@@ -254,7 +254,7 @@ VM names to start are the inventory variable `demo_switch_ad_vms` of the
 The use case has no shutdown or destroy job templates of its own (removed in
 2.5.4 / private 1.9.0). AutoDeploy's base content provides "AutoDeploy -
 Shutdown VMs" (guest shutdown over WinRM or SSH, then ACPI, then power off)
-and "AutoDeploy - Retire VMs" (power off, remove disks, NVRAM, stage
+and "Retire VMs" (power off, remove disks, NVRAM, stage
 snapshot files `<name>-*` and DHCP entries); both read the VM list of the
 use case from the AutoDeploy use case catalog.
 
@@ -320,16 +320,16 @@ custom credential type "Nexus admin" and the credentials, inventory, project
 **Disconnected Windows - Deploy and test** (no survey). The workflow starts
 with the shutdown and the snapshot `stage-1-OS-install` of the VMs that
 "Deploy defined VMs" created and ends with `stage-8-apps-upgraded`; every snapshot node is
-preceded by "AutoDeploy - Shutdown VMs" (AutoDeploy base content of the
+preceded by "Shutdown VMs" (AutoDeploy base content of the
 AAP).
 
-**AutoDeploy - Retire VMs** (AutoDeploy base content, use case
+**Retire VMs** (AutoDeploy base content, use case
 `Disconnected Windows`) removes the four VMs with all their snapshots and
 files (`<name>.qcow2`, `<name>-<stage>.qcow2`, `<name>-<stage>.nvram`), their
 DHCP entries and their CMDB records; "Deploy defined VMs" creates them again.
 
-**Clean redeploy order:** AutoDeploy - Retire VMs (the four VMs) → Remove
-Isolated Network → Setup Isolated Network → AutoDeploy - Deploy defined VMs →
+**Clean redeploy order:** Retire VMs (the four VMs) → Remove
+Isolated Network → Setup Isolated Network → Deploy defined VMs →
 Deploy and test.
 
 ## Automated functional tests
