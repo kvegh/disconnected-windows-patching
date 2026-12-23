@@ -40,3 +40,13 @@ Deferred summaries; resume only with user direction. Scores are agent estimates.
   content" run (per-run approval), then one full Deploy and test run. Check
   there that the managed VMs are shut off within the generic job's escalation
   and that each snapshot node passes its shut-off check.
+- **Apply and test 2.7.0 to 2.12.0**: none of these versions has run live
+  (AutoDeploy VM jobs, isolated network job templates, proof checks, WSUS
+  save on change, `community.libvirt.virt`). Next safe step after approval:
+  one content apply, the clean redeploy order in the README, one full Deploy
+  and test run with the proof report.
+- **Runtime gaps** (README "Runtime baseline"): verify that `pywinrm` is in
+  the EE `ee-proj-aap-cac` 2.0.0; no EE build definition was found.
+- **AAP object removal**: AutoDeploy has no use-case removal from AAP (user
+  direction 2026-12-17: out of current scope). Removal of the owned AAP
+  objects is unimplemented and unverified; the private README lists them.

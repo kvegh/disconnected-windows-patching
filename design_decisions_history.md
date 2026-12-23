@@ -1,5 +1,38 @@
 # Design decisions history
 
+## README restructure, runtime baseline, stale statements (2.12.0) — 2026-12-23 03:05 CET
+
+User decisions (2026-12-23, review items #25, #26, #28, #29; documentation
+only, no playbook change):
+- #28: the README starts with the purpose, then topology, stages, using the
+  demo, deployment, tests, conventions, configuration reference and agent
+  instructions. The long version paragraph and the sections "AAP use-case
+  label (2.6.2 ...)" and "Continuation and verified state" are replaced by one
+  short "Status" paragraph. Their content is already in this history (label
+  entry 2026-12-13, continuation entry 2026-12-11, version entries) or in
+  TODO.md. Reason: readers must see what the demo does first.
+- #25: new "Runtime baseline" section: AAP 2.7, EE `ee-proj-aap-cac` 2.0.0
+  owned by AutoDeploy Base (digest pin, stored tar), ansible-core 2.20.10,
+  pinned collections through the private automation hub, `pywinrm` needed.
+  Gaps stated: `pywinrm` in the EE not verified; no EE build definition found.
+- #26: one short pointer to the private owned-object and removal list; the
+  AAP object removal gap is stated (AutoDeploy has no use-case removal, user
+  direction 2026-12-17).
+- #29: stale statements fixed: three playbooks back two job templates each;
+  the AAP content section names the private project "Disconnected Windows
+  CaC" and the Git inventory source; "Shutdown VMs" and "Retire VMs" take
+  `vm_names` instead of a use case catalog entry.
+
+Agent choices: Status sits directly after the purpose; the label note moved
+into "AAP content"; TODO.md gets three short entries (apply/test 2.7.0 to
+2.12.0, runtime gaps, AAP object removal). Status states the last live run
+(2.4.0) rather than only "nothing since 2.8.0", because 2.5.0 to 2.7.0 are
+also untested.
+
+Verification: `node --test demo-with-aap/tests/*.test.cjs` 13/13 pass. Not
+run: live jobs (none needed). Matching private 1.13.0.
+Implementation commit: pending (recorded in the next commit).
+
 ## VM start/stop with community.libvirt.virt (2.11.1) — 2026-12-23 03:01 CET
 
 User decision (2026-12-23, review item #20): `demo-switch.yml` and

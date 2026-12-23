@@ -1,107 +1,32 @@
 # Disconnected Windows patching with AAP
 
-Source version **2.11.1** (authoritative [`VERSION`](VERSION)) starts and stops the
-VMs with `community.libvirt.virt` instead of `virsh` (snapshots keep `virsh`).
-2.11.0 makes the proof
-report fail on a wrong patch or application level and stops stage 3 on an
-unknown WSUS classification or a synchronization that does not start.
-2.10.1 saves the WSUS
-configuration only when a value differs, so a repeat run of Setup Repositories
-reports no change. 2.10.0 moved the four
-VMs to AutoDeploy's generic "Deploy defined VMs" / "Retire VMs" and the
-isolated network to the job templates Setup / Remove Isolated Network (see
-[Infra](#infra-isolated-network-and-vms-2100)); the nested infra playbook is
-gone. 2.9.0 removed the deployment receipts and exact-restore hooks, 2.8.0
-introduced the `autodeploy_no_log` switch (see [Conventions](#conventions)).
-None of these versions is deployed or live-tested yet.
+This demo shows how Ansible Automation Platform (AAP) patches Windows servers
+in a network without Internet access. The connected side fetches Microsoft
+updates and application packages and exports them. The isolated side pulls
+the export in and installs from there only. Windows updates go through WSUS.
+Applications go through a Chocolatey feed in Sonatype Nexus. Cold VM
+snapshots after each stage let a presenter start the demo at any stage.
 
-Ansible Automation Platform (AAP) patches Windows servers in a
-network without Internet access: Microsoft updates and application packages
-are fetched on the connected side, exported, pulled into the isolated side and
-installed from there only. Windows updates go through WSUS, applications
-through a Chocolatey feed in Sonatype Nexus.
+This repository holds only execution code (playbooks) and a browser
+walkthrough. Every environment value (addresses, MACs, names, versions,
+checksums) and every secret lives in the private repository
+`disconnected-windows-patching-secrets`. The Active Directory part is its own
+use case, `kvegh/AAP-ActiveDirectory` (2026-11-23). The old 1.x code and the
+old AD code stay in the Git history (`archive/` at commit `3b60eaa`).
 
-This repository holds only execution code (playbooks). Every environment
-value (addresses, MACs, names, versions, checksums) and every secret lives in
-the private repository `disconnected-windows-patching-secrets`.
+## Status
 
-The old implementation (1.x) was in `archive/` until commit `3b60eaa` and stays in the Git history.
-
-The Active Directory part moved to its own use case `kvegh/AAP-ActiveDirectory`
-(2026-11-23); the old AD code is in the Git history (`archive/` at `3b60eaa`).
-
-## AAP use-case label (2.6.2 / private 1.11.2)
-
-The canonical AAP label is `windows_patching` on all active owned job templates,
-workflow templates and the use-case inventory. This supersedes both
-`disconnected_windows` and `webinar`; removed-template cleanup entries stay
-unchanged. The private companion owns the definitions. Template labels use the
-existing CoP roles; inventory `labels` metadata is associated through AutoDeploy's
-maintained post-dispatch step because the certified inventory module does not
-expose that relationship. No new template, schedule or workload is introduced.
-
-The earlier 2.6.2 label patch changed classification and documentation only. Source parsing, exact
-label-set checks and preservation of other object fields are verified. The
-deployment owner records actual live label readback and repeat-apply acceptance
-separately; this source entry does not claim either has run.
-
-
-The authorized label-only rollout is limited to the selected base-configured
-test AAP. Production/main AAP is excluded. This does not deploy missing use cases or launch their workloads.
-
-## Continuation and verified state
-
-The preceding label/source baseline was **2.6.2**, with matching private
-configuration **1.11.2**. 2.6.1 decides in the snapshot create from libvirt's
-snapshot list whether a VM already has the stage, so a create after a revert
-is a no-op instead of failing (user approval 2026-12-12). 2.6.0 makes every stage snapshot cold through
-AutoDeploy's generic "Shutdown VMs" and removes the quick run
-without snapshots (user decisions 2026-12-12). 2.5.0 changes the demo switch to AutoDeploy's
-generic shutdown (see below); 2.5.4 removes the use case's own shutdown and
-destroy playbooks, replaced by AutoDeploy's generic "AutoDeploy - Shutdown
-VMs" and "Retire VMs". Those historical entries do not establish
-live acceptance of the current source. Start with this README, the
-[decision history](design_decisions_history.md) and [remaining work](TODO.md).
-AutoDeploy owns the common `windows_vm` role and use-case deployer; this
-project owns its guest setup, patching flow and cold stage checkpoints. Keep
-both repository pairs available through the existing protected access path.
-Do not duplicate the shared SSH key or Windows base-image password here.
-
-Historical functional evidence now supersedes the December 8 pre-test note:
-
-- November 24: the full snapshot run completed all eight stages on four VMs,
-  with eight snapshots per VM and eight UEFI NVRAM copies. Targeted stage-5
-  and stage-8 reverts reproduced the expected proof reports; switching demos
-  preserved the snapshots and used the VMs' last state.
-- December 5: a fresh infrastructure rebuild completed all eight stages.
-- December 8–9: **2.4.0** through AutoDeploy's shared Windows role completed
-  a fresh deploy and all eight patching stages with snapshots. The proof
-  changed Server 2022 from build 20348.169 to 20348.5020 (KB5082142), Server
-  2025 from 26100.1742 to 26100.32690 (KB5082063), and applications from
-  absent to baseline to upgrade. See the
-  [published cross-project test record](https://github.com/kvegh/aap-autodeploy-configascode/blob/0a80236f32cedaf7bcfec0ab607fc4844a411457/design_decisions_history.md).
-
-These are recorded historical outcomes, not a December 11 live check. The
-latest complete run proves shared-role provisioning and stage creation; it
-does not by itself prove every revert or destroy path after the disk-name
-change. Older activation jobs skipped online activation because the images
-were already licensed; do not treat their success as exercising that branch.
-
-The wider repeat-run/idempotency campaign and formal after-rewrite review
-remain deferred. Successful full runs and targeted reruns do not complete
-either campaign. [TODO.md](TODO.md) retains their separate resume and acceptance
-conditions and the execution-node alternative, with source record IDs and
-2026-12-13 necessity estimates; the old Beads database is not required to
-understand that future work. Generic shutdown/retire work belongs to AutoDeploy;
-the demo switch uses its shutdown since 2.5.0 (code only, not yet applied or tested),
-which does not mean the wider lifecycle acceptance has passed. The execution-node alternative also stays
-deferred. Continue only the next explicitly authorized scope, with exact
-current target identity and preservation checks. Do not extend old destructive
-scopes or version-bound legal approvals beyond their recorded limits.
-
-Repository documentation and IaC are the continuation baseline. Existing
-protected inputs remain prerequisites; repository-only fresh-agent recreation
-has not been verified by this documentation review.
+Current source version: **2.12.0** (authoritative [`VERSION`](VERSION)),
+published on `main`. The last complete live run used **2.4.0**
+(December 8–9: fresh deploy and all eight stages with snapshots). Versions
+2.5.0 to 2.12.0 are not applied to any AAP and not live-tested, so nothing
+since 2.8.0 (`autodeploy_no_log`, AutoDeploy VM jobs, isolated network job
+templates, proof checks, `community.libvirt.virt`) has run live. Open work,
+gaps and next steps are in [TODO.md](TODO.md). The history of all changes
+and their test evidence is in the
+[decision history](design_decisions_history.md). Before a new live run,
+confirm the exact current AAP, hypervisor and VMs, and keep unrelated VMs,
+networks, base images and the orchestrating AAP unchanged.
 
 ## Topology
 
@@ -149,8 +74,8 @@ The workflow runs the stages in order. After each stage all four VMs are shut
 down and get a cold, disk-only snapshot with the same name; a demo starts by
 reverting to one of them. Every snapshot is cold; there is no run without
 snapshots. In front of each snapshot node the workflow runs AutoDeploy's
-generic **Shutdown VMs** (use case `Disconnected Windows`, VMs
-`all`: guest shutdown over WinRM, then ACPI, then power off). The snapshot
+generic **Shutdown VMs** (`vm_names` set to the four VMs: guest shutdown
+over WinRM, then ACPI, then power off). The snapshot
 playbook itself shuts nothing down: a VM still running fails the run before
 any snapshot is taken ("Shut the VMs down first with the job template
 Shutdown VMs."). The standalone job template **Disconnected
@@ -235,18 +160,18 @@ The hypervisor (62 GiB RAM) cannot run this demo's four Windows VMs and the
 AAP Active Directory demo's domain controller at once. Two workflows switch
 between them (user decision 2026-12-12):
 
-- **Disconnected Windows - switch demo to AD-AAP**: "AutoDeploy - Shutdown
-  VMs" (use case `Disconnected Windows`, VMs `all`), then the job template
+- **Disconnected Windows - switch demo to AD-AAP**: "Shutdown VMs"
+  (`vm_names` set to this demo's four VMs), then the job template
   "Disconnected Windows - start AD-AAP VMs" (`demo: ad`);
-- **Disconnected Windows - switch demo to Windows Patching**: "AutoDeploy -
-  Shutdown VMs" (use case `Active Directory`, VMs `all`), then "Disconnected
-  Windows - start Windows Patching VMs" (`demo: patching`), which also waits
-  for WinRM.
+- **Disconnected Windows - switch demo to Windows Patching**: "Shutdown VMs"
+  (`vm_names` set to the AD demo VM), then "Disconnected Windows - start
+  Windows Patching VMs" (`demo: patching`), which also waits for WinRM.
 
 The shutdown is AutoDeploy's generic, escalating one (from inside the guest
-over WinRM, then ACPI, then power off, at most one minute per step); its job
-template comes from AutoDeploy's base content on every AAP and reads the VM
-lists from the AutoDeploy use case catalog. The start job
+over WinRM, then ACPI, then power off, at most one minute per step). Its job
+template comes from AutoDeploy's base content on every AAP. It takes
+`vm_names`: exact AutoDeploy inventory host names, separated by commas. The
+AD direction needs the AD demo VM as an AutoDeploy inventory VM. The start job
 (`playbooks/demo-switch.yml`) runs only after a successful shutdown. The VMs
 start with their last state: plain start, never a snapshot revert or a
 recreation. Running VMs are skipped; a VM that is not defined on the
@@ -257,11 +182,11 @@ VM names to start are the inventory variable `demo_switch_ad_vms` of the
 ### Shutting down and retiring VMs
 
 The use case has no shutdown or destroy job templates of its own (removed in
-2.5.4 / private 1.9.0). AutoDeploy's base content provides "AutoDeploy -
-Shutdown VMs" (guest shutdown over WinRM or SSH, then ACPI, then power off)
-and "Retire VMs" (power off, remove disks, NVRAM, stage
-snapshot files `<name>-*` and DHCP entries); both read the VM list of the
-use case from the AutoDeploy use case catalog.
+2.5.4 / private 1.9.0). AutoDeploy's base content provides "Shutdown VMs"
+(guest shutdown over WinRM or SSH, then ACPI, then power off) and "Retire
+VMs" (power off, remove disks, NVRAM, stage snapshot files `<name>-*` and
+DHCP entries). Both take `vm_names`, the exact AutoDeploy inventory host
+names of the VMs, separated by commas.
 
 `demo-with-aap/` is a browser walkthrough of the stages
 ([published page](https://kvegh.github.io/disconnected-windows-patching/demo-with-aap/)).
@@ -283,7 +208,24 @@ use case from the AutoDeploy use case catalog.
   VM's addresses in both networks (manual image preparation).
 - An AAP deployed by AutoDeploy, with the use case deployer.
 
-### Infra: isolated network and VMs (2.10.0)
+### Runtime baseline
+
+- AAP 2.7, as AutoDeploy installs it.
+- All job templates use the execution environment (EE) `ee-proj-aap-cac`
+  2.0.0. AutoDeploy Base owns it. The AutoDeploy private CaC pins the image
+  by digest; AutoDeploy loads the image from a stored tar archive into the
+  target AAP's automation hub.
+- The EE contains ansible-core 2.20.10 (AutoDeploy decision history).
+- Collections are pinned in
+  [`collections/requirements.yml`](collections/requirements.yml). The AAP
+  project sync installs them through the target AAP's private automation hub.
+- WinRM needs the Python package `pywinrm` in the EE.
+
+Gaps: nobody has verified that `pywinrm` is in the EE. No EE build
+definition exists in this repository, the private repository or the
+AutoDeploy repositories that were checked.
+
+### Infra: isolated network and VMs
 
 Two parts, in this order:
 
@@ -313,25 +255,39 @@ The evaluation rearm and the OS version check moved to stage 2
 recorded by a marker file, because the rearm count is limited (6 left on the
 2022 image, 1 on the 2025 image); a 2022 clone would otherwise inherit the
 base image's fixed expiry (user decision 2026-11-24). The marker is an agent
-choice (2.10.0); it replaces "only VMs created in this run" of the former
-infra playbook. The stage-1 snapshot is taken before the rearm, so a revert to
+choice (2.10.0). The stage-1 snapshot is taken before the rearm, so a revert to
 stage 1 also reverts the marker and the rearm count.
 
 ### AAP content
 
 The deployer's content node applies `aap-content/` of the -secrets repository:
-custom credential type "Nexus admin" and the credentials, inventory, project
-(this repository), job templates and the workflow
-**Disconnected Windows - Deploy and test** (no survey). The workflow starts
-with the shutdown and the snapshot `stage-1-OS-install` of the VMs that
-"Deploy defined VMs" created and ends with `stage-8-apps-upgraded`; every snapshot node is
-preceded by "Shutdown VMs" (AutoDeploy base content of the
-AAP).
+custom credential type "Nexus admin" and the credentials, two projects, the
+inventory, the job templates and three workflows. The project
+**Disconnected Windows Patching** syncs this public repository (playbooks).
+The private project **Disconnected Windows CaC** syncs the -secrets
+repository for the inventory only: the Git inventory source **Disconnected
+Windows Inventory from Git** reads its `inventory/hosts.yml` before each job.
+Other AAP object changes still need a manual content apply.
 
-**Retire VMs** (AutoDeploy base content, use case
-`Disconnected Windows`) removes the four VMs with all their snapshots and
-files (`<name>.qcow2`, `<name>-<stage>.qcow2`, `<name>-<stage>.nvram`), their
-DHCP entries and their CMDB records; "Deploy defined VMs" creates them again.
+The workflow **Disconnected Windows - Deploy and test** (no survey) starts
+with the shutdown and the snapshot `stage-1-OS-install` of the VMs that
+"Deploy defined VMs" created and ends with `stage-8-apps-upgraded`; every
+snapshot node is preceded by "Shutdown VMs" (AutoDeploy base content of the
+AAP). The other two workflows are the demo switches above.
+
+All owned job templates, workflows and the inventory carry the AAP label
+`windows_patching`. AutoDeploy associates the inventory label in its
+post-dispatch step, because the certified inventory module has no labels
+option.
+
+**Retire VMs** (AutoDeploy base content) takes `vm_names`, the four VM names.
+It removes the VMs with all their snapshots and files (`<name>.qcow2`,
+`<name>-<stage>.qcow2`, `<name>-<stage>.nvram`), their DHCP entries and
+their CMDB records; "Deploy defined VMs" creates them again.
+
+**Removal from AAP:** the private README lists the owned AAP objects and the
+shared objects to keep. AutoDeploy has no use-case removal from AAP yet, so
+removal of the AAP objects is an open gap.
 
 **Clean redeploy order:** Retire VMs (the four VMs) → Remove
 Isolated Network → Setup Isolated Network → Deploy defined VMs →
@@ -368,8 +324,12 @@ on every playbook, `yamllint`, and the walkthrough tests in `demo-with-aap/`.
 
 ## Conventions
 
-- Playbooks: `playbooks/<object>-<action>.yml`, one per job template;
-  shared task files in `playbooks/tasks/`.
+- Playbooks: `playbooks/<object>-<action>.yml`; shared task files in
+  `playbooks/tasks/`. Most playbooks back one job template. Three back two:
+  `applications-deploy.yml` (Deploy Baseline Applications, Upgrade
+  Applications), `demo-switch.yml` (start AD-AAP VMs, start Windows Patching
+  VMs) and `windows-vm-snapshot.yml` (Snapshot VMs, switch patching stage).
+  The isolated network has one playbook per job template (setup, remove).
 - Variables: snake_case; configuration variables are prefixed by component
   (`windows_`, `wsus_`, `nexus_`, `chocolatey_`, `repository_`, `proof_`,
   `snapshot_`); playbook-internal variables by playbook (`fill_`, `import_`,
