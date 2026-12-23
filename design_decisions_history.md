@@ -6,7 +6,7 @@ Documentation and comments only (README, TODO, demo-switch and snapshot playbook
 
 Reason: the workflows called "AutoDeploy - Shutdown VMs" with the old variables `usecase_name`/`usecase_vm_names`. Current AutoDeploy names its job templates "Shutdown VMs", "Retire VMs" and "Deploy defined VMs" and expects `vm_names` as comma-separated inventory host names. The test would have failed at the first shutdown node.
 
-Verification: YAML parse of all CaC files. Not run: live workflow. Implementation commit: recorded in the follow-up documentation commit.
+Verification: YAML parse of all CaC files. Not run: live workflow. Implementation commit: `2caba534b703fe660e68dc006ba0ab7a40eddc65`.
 
 ## WSUS configuration saved only on a real change (2.10.1) — 2026-12-23 02:42 CET
 
