@@ -12,7 +12,7 @@ Nexus reports it as not accepted. Supersedes the version-bound approval of
 add a clear error message (review item #12).
 
 Verification: YAML parse; ansible-lint --strict and yamllint passed. Not run:
-live stage 2. Implementation commit: recorded in the follow-up documentation commit.
+live stage 2. Implementation commit: `be3b0f05ab4aed9ecdd491a32d534ee5dea5ce55`.
 
 ## After-patching KB record by "Record Windows KB" — 2026-12-23 09:20 CET
 
