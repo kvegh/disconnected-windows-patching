@@ -6,7 +6,7 @@ User decision (2026-12-23, review item #15): both synchronization-start tasks in
 `wsus-external-fill.yml` get a comment that they are not idempotent on purpose
 (every run starts a new synchronization and reports changed) and safe to
 rerun, as the workspace idempotency rule requires. Comment only, no code change.
-Implementation commit: recorded in the follow-up documentation commit.
+Implementation commit: `0ebff5ddc2964ddd421f2e880aef4f61873a341f`.
 
 ## Nexus EULA: standing approval for every version — 2026-12-23 11:21 CET
 
