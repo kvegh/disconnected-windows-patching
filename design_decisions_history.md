@@ -1,5 +1,27 @@
 # Design decisions history
 
+## Rearm, OS check and host names moved to AutoDeploy; WSUS prerequirements (2.14.0) — 2026-12-23 03:42 CET
+
+User decisions (2026-12-23, through the coordinator, Beads ccng-wd-gurc):
+- The evaluation rearm (with marker and reboot), the OS version check and
+  the host names move to AutoDeploy's shared Base job template "Configure
+  Windows OS", which runs at deployment for all four VMs and again for the
+  two managed VMs after patching. It also records their installed KB and its
+  release date in the AutoDeploy CMDB.
+- The Windows Update policy part stays here. `windows-basics.yml` is
+  renamed `wsus-prerequirements.yml` (job template "Disconnected Windows -
+  WSUS prerequirements" in the private repository); walkthrough step links
+  updated.
+
+Effect: the stage-1 snapshot is now taken after the rearm and the host
+names, so a revert to stage 1 keeps the rearm.
+
+Verification: ansible-lint `--offline --strict` passed on
+`wsus-prerequirements.yml`; yamllint passed; `node --test
+demo-with-aap/tests/*.test.cjs`: 13 of 13 passed. Not run live.
+
+Implementation commit: 7060af3.
+
 ## Rerun-safe activation NIC; strict lint configuration (2.13.0) — 2026-12-23 03:11 CET
 
 User decisions (2026-12-23, review items #19 and #30):
