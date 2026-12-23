@@ -55,85 +55,6 @@
     - name: Load the protected Windows infrastructure context
       ansible.builtin.import_tasks: tasks/windows-infra-context.yml
 
-    - name: Load the previous infrastructure receipt when passed
-      ansible.builtin.include_vars:
-        file: "{{ usecase_infra_previous_receipt_file }}"
-        name: windows_lifecycle_loaded_previous
-      when:
-        - usecase_infra_receipt_file is defined
-        - usecase_infra_previous_receipt_file is defined
-      no_log: "{{ autodeploy_no_log | default(false) }}"
-
-    - name: Select the loaded prior receipt without fact-precedence shadowing
-      ansible.builtin.set_fact:
-        windows_lifecycle_previous: "{{ windows_lifecycle_loaded_previous | default({}) }}"
-      when: usecase_infra_receipt_file is defined
-
-    - name: Initialize tracked Windows VM specifications
-      ansible.builtin.set_fact:
-        windows_lifecycle_vm_specs: []
-      when: usecase_infra_receipt_file is defined
-
-    - name: Bind each tracked UEFI guest to its exact new NVRAM file
-      ansible.builtin.set_fact:
-        windows_lifecycle_vm_specs: >-
-          {{ windows_lifecycle_vm_specs + [item | combine(
-             {'nvram_path': windows_infra_vm_dir ~ '/' ~ item.name ~ '.nvram'}
-             if item.uefi | default(false) | bool else {})] }}
-      loop: "{{ windows_infra_vms }}"
-      when: usecase_infra_receipt_file is defined
-
-    - name: Use the tracked VM specifications without changing ordinary callers
-      ansible.builtin.set_fact:
-        windows_infra_vms: "{{ windows_lifecycle_vm_specs }}"
-      when: usecase_infra_receipt_file is defined
-
-- name: Capture the Windows deployment hypervisor baseline
-  hosts: hypervisor
-  gather_facts: false
-  any_errors_fatal: true
-  become: true
-  environment: {LC_ALL: C}
-  vars:
-    isolated_network: "{{ hostvars['localhost'].windows_infra_isolated_network }}"
-  tasks:
-    - name: Read baseline VM and isolated-network state
-      ansible.builtin.import_tasks: tasks/windows-infra-capture-hypervisor.yml
-      when: usecase_infra_receipt_file is defined
-
-- name: Capture the Windows deployment AAP profile baseline
-  hosts: aap_vm
-  gather_facts: false
-  any_errors_fatal: true
-  become: true
-  environment: {LC_ALL: C}
-  tasks:
-    - name: Read the exact pre-existing isolated profile
-      ansible.builtin.import_tasks: tasks/windows-infra-capture-profile.yml
-      when: usecase_infra_receipt_file is defined
-
-- name: Persist the protected Windows baseline before changes
-  hosts: localhost
-  connection: local
-  gather_facts: false
-  any_errors_fatal: true
-  tasks:
-    - name: Normalize the exact selected baseline
-      ansible.builtin.set_fact:
-        windows_lifecycle_before: >-
-          {{ hostvars['hypervisor'].windows_lifecycle_hyper_snapshot
-             | combine({'profile': hostvars[usecase_target_aap].windows_lifecycle_profile})
-             | windows_infra_normalize }}
-      when: usecase_infra_receipt_file is defined
-
-    - name: Validate repeat provenance and persist an incomplete receipt before effects
-      ansible.builtin.copy:
-        dest: "{{ usecase_infra_receipt_file }}"
-        content: "{{ windows_lifecycle_previous | windows_infra_start_receipt(windows_lifecycle_before, windows_infra_vms) | to_nice_json }}"
-        mode: '0600'
-      no_log: "{{ autodeploy_no_log | default(false) }}"
-      when: usecase_infra_receipt_file is defined
-
 - name: Prepare the isolated network on the hypervisor
   hosts: hypervisor
   gather_facts: false
@@ -233,20 +154,13 @@
     # Every VM of the list that is not defined yet: DHCP host entries,
     # <vm_dir>/<name>.qcow2, virt-install, wait for the WinRM login. Exposes
     # windows_vm_created (names of the VMs created in this run).
-    - name: Create Windows VMs and preserve immediate partial creation evidence
-      block:
-        - name: Create the Windows VMs
-          ansible.builtin.include_role:
-            name: windows_vm
-          vars:
-            windows_vm_list: "{{ hostvars['localhost'].windows_infra_vms }}"
-            windows_vm_dir: "{{ hostvars['localhost'].windows_infra_vm_dir }}"
-            windows_vm_wait_timeout: "{{ hostvars['localhost'].windows_infra_wait_timeout }}"
-            windows_vm_wait_for_login: "{{ usecase_infra_receipt_file is not defined }}"
-      always:
-        - name: Persist proven created identities before any later guest checks
-          ansible.builtin.include_tasks: tasks/windows-infra-receipt-partial.yml
-          when: usecase_infra_receipt_file is defined
+    - name: Create the Windows VMs
+      ansible.builtin.include_role:
+        name: windows_vm
+      vars:
+        windows_vm_list: "{{ hostvars['localhost'].windows_infra_vms }}"
+        windows_vm_dir: "{{ hostvars['localhost'].windows_infra_vm_dir }}"
+        windows_vm_wait_timeout: "{{ hostvars['localhost'].windows_infra_wait_timeout }}"
 
 - name: Wait for the Windows VMs and check their OS version
   hosts: windows
@@ -280,61 +194,6 @@
       ansible.builtin.assert:
         that: ("Windows Server " ~ windows_version) in ansible_facts.distribution
         fail_msg: "{{ inventory_hostname }} runs {{ ansible_facts.distribution }}, not Windows Server {{ windows_version }}"
-
-- name: Capture the applied Windows infrastructure
-  hosts: hypervisor
-  gather_facts: false
-  any_errors_fatal: true
-  become: true
-  environment: {LC_ALL: C}
-  vars:
-    isolated_network: "{{ hostvars['localhost'].windows_infra_isolated_network }}"
-  tasks:
-    - name: Read applied VM and isolated-network state
-      ansible.builtin.import_tasks: tasks/windows-infra-capture-hypervisor.yml
-      when: usecase_infra_receipt_file is defined
-
-- name: Capture the applied Windows isolated profile
-  hosts: aap_vm
-  gather_facts: false
-  any_errors_fatal: true
-  become: true
-  environment: {LC_ALL: C}
-  tasks:
-    - name: Read the applied isolated profile
-      ansible.builtin.import_tasks: tasks/windows-infra-capture-profile.yml
-      when: usecase_infra_receipt_file is defined
-
-- name: Persist the complete protected Windows infrastructure receipt
-  hosts: localhost
-  connection: local
-  gather_facts: false
-  any_errors_fatal: true
-  tasks:
-    - name: Normalize the applied Windows state
-      ansible.builtin.set_fact:
-        windows_lifecycle_applied: >-
-          {{ hostvars['hypervisor'].windows_lifecycle_hyper_snapshot
-             | combine({'profile': hostvars[usecase_target_aap].windows_lifecycle_profile})
-             | windows_infra_normalize }}
-      when: usecase_infra_receipt_file is defined
-
-    # Pure data normalization only; native tasks perform infrastructure effects.
-    # Justification: ../README.md#windows-lifecycle-supporting-code
-    - name: Write only verified deployment-created identities and reversal baselines
-      ansible.builtin.copy:
-        dest: "{{ usecase_infra_receipt_file }}"
-        content: >-
-          {{ windows_lifecycle_previous | windows_infra_make_receipt(
-             windows_lifecycle_before, windows_lifecycle_applied,
-             hostvars['hypervisor'].windows_vm_created, windows_infra_vms,
-             windows_infra_vm_dir,
-             {'playbook': 'playbooks/windows-infra-lifecycle.yml',
-              'sha256': lookup('ansible.builtin.file', playbook_dir ~ '/windows-infra-lifecycle.yml', rstrip=false, lstrip=false) | hash('sha256')})
-             | to_nice_json }}
-        mode: '0600'
-      no_log: "{{ autodeploy_no_log | default(false) }}"
-      when: usecase_infra_receipt_file is defined
 
 - name: Remove the temporary SSH private key
   hosts: localhost

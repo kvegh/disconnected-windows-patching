@@ -1,5 +1,34 @@
 # Design decisions history
 
+## Receipt engine removed (2.9.0) — 2026-12-23 02:23 CET
+
+User decision (2026-12-23, during the code review, step 1 of the clean-redeploy
+plan): delete the deployment receipts and the exact-restore removal hooks
+added in 2.7.0. Reasons: current AutoDeploy (2.6.0) no longer reads receipts
+or calls owning hooks (removed there 2026-12-15); the project goal is a clean
+redeploy of the Windows platform and demo, not an exact restore of earlier
+state; the code was about half of the repository. AutoDeploy's generic
+"Retire VMs" removes each VM with its snapshots, NVRAM, disk, DHCP entry and
+CMDB entry. Alternative considered: keep the engine and only refactor it for
+readability (rated 6, only if kept). The stage snapshots
+(`windows-vm-snapshot.yml`) are unrelated and unchanged.
+
+Change: removed `windows-infra-lifecycle.yml`, the filter plugin
+`windows_lifecycle.py`, its unit test and three task files (hypervisor and
+profile capture, partial receipt); `aap-infra.yml` lost its six capture and
+receipt plays, the tracked VM specification steps and the receipt block around
+the shared `windows_vm` role, which now runs with its default login wait.
+About 1,580 lines removed. Supersedes the 2.7.0 receipt entries below.
+
+Pending (not approved yet): steps 2–5 of the plan — Windows VMs in the
+AutoDeploy CaC inventory with its generic VM jobs, the isolated network as
+setup/remove job templates, and a full redeploy test.
+
+Verification: YAML parse of `aap-infra.yml`; no remaining references to the
+removed files; walkthrough tests (`node --test demo-with-aap/tests`) passed.
+Not run: syntax check (pinned collections not installed locally), lint, live
+redeploy. Implementation commit: recorded in the follow-up documentation commit.
+
 ## Logging switch `autodeploy_no_log` instead of fixed `no_log: true` (2.8.0) — 2026-12-22 23:52 CET
 
 User decision (2026-12-22, during the code review): remove every play-level
