@@ -245,7 +245,8 @@
         state: absent
 
     # Community Edition: the EULA must be accepted before uploads and
-    # downloads. Accepted only for the version the user approved.
+    # downloads. Standing user approval (2026-12-23) for every version this
+    # demo installs.
     - name: Read the EULA state
       ansible.windows.win_uri:
         url: "{{ nexus_api }}/system/eula"
@@ -266,9 +267,7 @@
         content_type: application/json
         body: "{{ {'accepted': true, 'disclaimer': nexus_eula.json.disclaimer} | to_json }}"
         status_code: 204
-      when:
-        - not nexus_eula.json.accepted
-        - nexus_eula_accepted_version == nexus_version
+      when: not nexus_eula.json.accepted
       no_log: "{{ autodeploy_no_log | default(false) }}"
 
     # Anonymous read on both servers: the managed servers and the export need

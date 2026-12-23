@@ -1,5 +1,19 @@
 # Design decisions history
 
+## Nexus EULA: standing approval for every version — 2026-12-23 11:21 CET
+
+User decision (2026-12-23, in chat: "This is a demo env, I would accept it without
+reading"): the user gives a standing approval of the Nexus Community Edition
+EULA for every version this demo installs. The version guard
+(`nexus_eula_accepted_version == nexus_version`) and the variable
+`nexus_eula_accepted_version` are removed; stage 2 accepts the EULA whenever
+Nexus reports it as not accepted. Supersedes the version-bound approval of
+2026-11-23 for `nexus-3.98.3-01`. Alternative considered: keep the guard and
+add a clear error message (review item #12).
+
+Verification: YAML parse; ansible-lint --strict and yamllint passed. Not run:
+live stage 2. Implementation commit: recorded in the follow-up documentation commit.
+
 ## After-patching KB record by "Record Windows KB" — 2026-12-23 09:20 CET
 
 User decision (2026-12-23): after "Patch Managed Windows", the Deploy and test
