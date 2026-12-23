@@ -10,8 +10,7 @@ the logic exists once in AutoDeploy. Copying the CMDB code into the patch
 playbook was rejected (duplicate code; AutoDeploy repository write token in
 the use case).
 
-Verification: YAML parse. Not run: live workflow. Implementation commit:
-recorded in the follow-up documentation commit.
+Verification: YAML parse. Not run: live workflow. Implementation commit: `77f32c7635046e95e263e31900a7cac64b94c9d6`.
 
 ## Rearm, OS check and host names moved to AutoDeploy; WSUS prerequirements (2.14.0) — 2026-12-23 03:42 CET
 
