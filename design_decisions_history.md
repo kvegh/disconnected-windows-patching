@@ -19,7 +19,7 @@ User decisions (2026-12-23, review items #18, #13, #14):
 Verification: YAML parse; the assert expression tested locally with six cases
 (baseline, patched, unpatched, baseline apps complete/incomplete, upgraded
 apps) on ansible-core 2.14.18, all as expected. Not run: PowerShell on WSUS,
-live workflow. Implementation commit: recorded in the follow-up documentation commit.
+live workflow. Implementation commit: `ec7d1686004dfcc173105644a3822d228ea003e1`.
 
 ## Current AutoDeploy job template names in comments and docs (2.10.2) — 2026-12-23 02:48 CET
 
