@@ -29,7 +29,7 @@ changes: Windows CaC 1.12.0 `00e96e8`, AutoDeploy CaC 1.67.0 `26df477`.
 Verification: YAML parse; walkthrough tests passed; `virt_net` 2.4.0 state
 behavior read from the module source. Not run: syntax check of the new
 playbooks (collections not installed locally), lint, any job.
-Implementation commit: recorded in the follow-up documentation commit.
+Implementation commit: `6fc1d76c575c9c4763c0d9a8ecf06867518384d7`.
 
 ## Receipt engine removed (2.9.0) — 2026-12-23 02:23 CET
 
