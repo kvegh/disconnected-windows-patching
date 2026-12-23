@@ -7,7 +7,7 @@
   const steps = [
     {
       title: 'Deploy the servers',
-      description: 'Setup Isolated Network creates the isolated network and gives AAP a NIC in it; AutoDeploy\'s generic Deploy defined VMs then creates the external repository, the internal repository and the Windows Server 2022 and 2025 VMs. Snapshot stage-1-OS-install.',
+      description: 'Setup Isolated Network creates the isolated network and gives AAP a NIC in it; AutoDeploy\'s generic Deploy defined VMs then creates the external repository, the internal repository and the Windows Server 2022 and 2025 VMs, and Configure Windows OS sets their host names, rearms the evaluation and records the KB of the managed servers. Snapshot stage-1-OS-install.',
       short: 'Isolated network and AAP NIC, then the four VMs.',
       source: 'playbooks/isolated-network-setup.yml',
       example: '- name: Define the isolated network\n  community.libvirt.virt_net:\n    name: "{{ windows_isolated_network.name }}"\n    state: present\n    xml: "{{ lookup(\'ansible.builtin.template\', \'windows-isolated-network.xml.j2\') }}"',
@@ -15,10 +15,10 @@
     },
     {
       title: 'Configure and activate Windows',
-      description: 'Set host names and the Windows Update policy, then activate the evaluation licenses once through a temporary NIC that is detached again.',
-      short: 'Host names, update policy, evaluation activation.',
-      source: 'playbooks/windows-basics.yml',
-      example: '- name: Set the host name\n  ansible.windows.win_hostname:\n    name: "{{ inventory_hostname }}"\n\n- name: Set the Windows Update policy\n  ansible.windows.win_regedit:\n    path: "{{ item.path }}"\n    name: "{{ item.name }}"\n    data: "{{ item.data }}"',
+      description: 'Set the Windows Update policy (WSUS prerequirements), then activate the evaluation licenses once through a temporary NIC that is detached again. Host names and the evaluation rearm come from AutoDeploy\'s Configure Windows OS at deployment.',
+      short: 'Update policy, evaluation activation.',
+      source: 'playbooks/wsus-prerequirements.yml',
+      example: '- name: Set the Windows Update policy\n  ansible.windows.win_regedit:\n    path: "{{ item.path }}"\n    name: "{{ item.name }}"\n    data: "{{ item.data }}"',
       flow: 'Managed servers know only the internal WSUS.'
     },
     {

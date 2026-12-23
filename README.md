@@ -16,10 +16,10 @@ old AD code stay in the Git history (`archive/` at commit `3b60eaa`).
 
 ## Status
 
-Current source version: **2.13.0** (authoritative [`VERSION`](VERSION)),
+Current source version: **2.14.0** (authoritative [`VERSION`](VERSION)),
 published on `main`. The last complete live run used **2.4.0**
 (December 8–9: fresh deploy and all eight stages with snapshots). Versions
-2.5.0 to 2.13.0 are not applied to any AAP and not live-tested, so nothing
+2.5.0 to 2.14.0 are not applied to any AAP and not live-tested, so nothing
 since 2.8.0 (`autodeploy_no_log`, AutoDeploy VM jobs, isolated network job
 templates, proof checks, `community.libvirt.virt`, rerun-safe activation NIC) has run live. Open work,
 gaps and next steps are in [TODO.md](TODO.md). The history of all changes
@@ -86,8 +86,8 @@ revert deletes the overlay file the VM ran on, the snapshot itself stays.
 
 | Stage | Work | Playbooks | Snapshot |
 |---|---|---|---|
-| 1 | Isolated network and AAP NIC; four VMs (AutoDeploy "Deploy defined VMs") | `isolated-network-setup.yml` | `stage-1-OS-install` |
-| 2 | Host names, update policy, evaluation activation (temporary NIC), repository setup (features, Chocolatey CLI, one reboot, WSUS, Nexus, client sources) | `windows-basics.yml`, `activation-nic.yml`, `windows-activate.yml`, `repositories-setup.yml` | `stage-2-basics-repos` |
+| 1 | Isolated network and AAP NIC; four VMs (AutoDeploy "Deploy defined VMs"); evaluation rearm, OS check, host names and KB record (AutoDeploy "Configure Windows OS") | `isolated-network-setup.yml` | `stage-1-OS-install` |
+| 2 | Update policy (WSUS prerequirements), evaluation activation (temporary NIC), repository setup (features, Chocolatey CLI, one reboot, WSUS, Nexus, client sources) | `wsus-prerequirements.yml`, `activation-nic.yml`, `windows-activate.yml`, `repositories-setup.yml` | `stage-2-basics-repos` |
 | 3 | repo-ext: WSUS sync, download of the patch month, metadata export; community packages into the external feed, export archive | `wsus-external-fill.yml`, `applications-external-fill.yml` | `stage-3-external-repo-fill` |
 | 4 | repo-int pulls and imports the WSUS export and the package archive | `wsus-internal-import.yml`, `applications-internal-import.yml` | `stage-4-internal-repo-import` |
 | 5 | repo-int approves only the patch month; proof report `before-patching` | `patch-level-cutoff.yml`, `proof-report.yml` | `stage-5-patch-level-cutoff-set` |
@@ -137,7 +137,7 @@ A stage snapshot holds the state after that stage:
 
 | Snapshot | State of the VMs | Next live step (job templates) |
 |---|---|---|
-| `stage-1-OS-install` | Freshly cloned Windows VMs (Deploy defined VMs); isolated network, AAP NIC | Configure Windows Basics, Activation NIC (attach), Activate Windows, Activation NIC (detach), Setup Repositories |
+| `stage-1-OS-install` | Cloned Windows VMs (Deploy defined VMs), rearmed, with host names (Configure Windows OS); isolated network, AAP NIC | WSUS prerequirements, Activation NIC (attach), Activate Windows, Activation NIC (detach), Setup Repositories |
 | `stage-2-basics-repos` | Host names, update policy, activated; WSUS, Nexus and Chocolatey set up, clients pointed at repo-int; repositories empty | Fill External WSUS, Fill External Applications |
 | `stage-3-external-repo-fill` | repo-ext holds the patch month and the packages, both exported | Import Internal WSUS, Import Internal Applications |
 | `stage-4-internal-repo-import` | repo-int holds the imported WSUS content and packages; nothing approved | Set Patch Level, Proof Report (`before-patching`) |
@@ -245,18 +245,26 @@ Two parts, in this order:
    a full copy of the base image to `/opt/vms/<name>.qcow2`, virt-install,
    a wait for the WinRM login, and the CMDB record. Run it on the AAP that
    got the isolated NIC: the WinRM wait reaches the isolated VMs through it.
+3. **AutoDeploy "Configure Windows OS"** (AutoDeploy base content,
+   `vm_names` = the four VMs) waits for WinRM, checks the Windows Server
+   version of each VM's image, sets the host name and rearms the evaluation
+   once (with one reboot). For win2022-managed and win2025-managed
+   (`vm_track_kb: true` in the AutoDeploy inventory) it records the installed
+   cumulative update (KB and release date) in their AutoDeploy CMDB records.
 
 The paired removal is **Disconnected Windows - Remove Isolated Network**
 (`playbooks/isolated-network-remove.yml`): detach the AAP VM's NIC (by
 MAC), remove its profile, remove the network. It touches nothing else.
 
-The evaluation rearm and the OS version check moved to stage 2
-(`windows-basics.yml`): each VM is rearmed once (`slmgr.vbs /rearm`, reboot),
+The evaluation rearm, the OS version check and the host names moved to
+AutoDeploy's "Configure Windows OS" (user decision 2026-12-23; before: stage 2,
+`windows-basics.yml`): each VM is rearmed once (`slmgr.vbs /rearm`, reboot),
 recorded by a marker file, because the rearm count is limited (6 left on the
 2022 image, 1 on the 2025 image); a 2022 clone would otherwise inherit the
-base image's fixed expiry (user decision 2026-11-24). The marker is an agent
-choice (2.10.0). The stage-1 snapshot is taken before the rearm, so a revert to
-stage 1 also reverts the marker and the rearm count.
+base image's fixed expiry (user decision 2026-11-24). The stage-1 snapshot is
+now taken after the rearm, so a revert to stage 1 keeps the rearm. After
+**Patch Managed Windows**, the Deploy and test workflow runs "Configure Windows
+OS" again for the two managed VMs, which updates their CMDB KB record.
 
 ### AAP content
 
