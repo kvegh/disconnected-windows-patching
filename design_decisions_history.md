@@ -27,7 +27,7 @@ setup/remove job templates, and a full redeploy test.
 Verification: YAML parse of `aap-infra.yml`; no remaining references to the
 removed files; walkthrough tests (`node --test demo-with-aap/tests`) passed.
 Not run: syntax check (pinned collections not installed locally), lint, live
-redeploy. Implementation commit: recorded in the follow-up documentation commit.
+redeploy. Implementation commit: `d543288dd9598e5c6348f80216792dbef8dbcfd7`.
 
 ## Logging switch `autodeploy_no_log` instead of fixed `no_log: true` (2.8.0) — 2026-12-22 23:52 CET
 
