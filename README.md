@@ -1,6 +1,8 @@
 # Disconnected Windows patching with AAP
 
-Source version **2.11.0** (authoritative [`VERSION`](VERSION)) makes the proof
+Source version **2.11.1** (authoritative [`VERSION`](VERSION)) starts and stops the
+VMs with `community.libvirt.virt` instead of `virsh` (snapshots keep `virsh`).
+2.11.0 makes the proof
 report fail on a wrong patch or application level and stops stage 3 on an
 unknown WSUS classification or a synchronization that does not start.
 2.10.1 saves the WSUS

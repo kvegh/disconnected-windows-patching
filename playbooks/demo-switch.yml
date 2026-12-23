@@ -29,30 +29,13 @@
         that: demo | default('') in ['patching', 'ad']
         fail_msg: "demo must be patching or ad, got '{{ demo | default('') }}'"
 
-    - name: Read the state of the VMs
-      ansible.builtin.command:
-        argv: [virsh, domstate, "{{ item }}"]
-      loop: "{{ demo_start_vms }}"
-      register: demo_state
-      changed_when: false
-      failed_when: false
-
-    - name: Fail if a VM is not defined on the hypervisor
-      ansible.builtin.fail:
-        msg: "VM {{ item.item }} is not defined on the hypervisor: {{ item.stderr }}"
-      loop: "{{ demo_state.results }}"
-      loop_control:
-        label: "{{ item.item }}"
-      when: item.rc != 0
-
+    # Fails with libvirt's message when a VM is not defined on the hypervisor;
+    # a running VM stays as it is.
     - name: Start the VMs that are shut off
-      ansible.builtin.command:
-        argv: [virsh, start, "{{ item.item }}"]
-      loop: "{{ demo_state.results }}"
-      loop_control:
-        label: "{{ item.item }}"
-      changed_when: true
-      when: item.stdout == 'shut off'
+      community.libvirt.virt:
+        name: "{{ item }}"
+        state: running
+      loop: "{{ demo_start_vms }}"
 
     # The job runs on AAP, which reaches every Windows host; a port check needs
     # no Windows credential in this hypervisor job. The AD demo VMs are not in

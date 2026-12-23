@@ -1,5 +1,19 @@
 # Design decisions history
 
+## VM start/stop with community.libvirt.virt (2.11.1) — 2026-12-23 03:01 CET
+
+User decision (2026-12-23, review item #20): `demo-switch.yml` and
+`windows-vm-snapshot.yml` start, power off and list VMs with
+`community.libvirt.virt` (already pinned at 2.4.0) instead of `virsh`
+commands with hand-made state checks. Content order: certified (none for
+libvirt) → community collection → command. The demo switch needs one task
+instead of three; a VM that is not defined fails with libvirt's message.
+Snapshot create/list/revert keep `virsh`: the collection has no snapshot
+module.
+
+Verification: YAML parse. Not run: syntax check (collection not installed
+locally), live jobs. Implementation commit: recorded in the follow-up documentation commit.
+
 ## Proof report checks results; stage 3 guards (2.11.0) — 2026-12-23 03:01 CET
 
 User decisions (2026-12-23, review items #18, #13, #14):

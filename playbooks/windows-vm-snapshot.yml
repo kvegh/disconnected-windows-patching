@@ -36,31 +36,29 @@
          | map(attribute='item') | list }}
   tasks:
     - name: Power the Windows VMs off before the revert
-      ansible.builtin.command:
-        argv: [virsh, destroy, "{{ item }}"]
+      community.libvirt.virt:
+        name: "{{ item }}"
+        state: destroyed
       loop: "{{ windows_vms }}"
-      register: snapshot_destroy
-      changed_when: snapshot_destroy.rc == 0
-      failed_when: snapshot_destroy.rc != 0 and 'is not running' not in snapshot_destroy.stderr
       when: snapshot_action == 'revert'
 
     # No shutdown here: "Shutdown VMs" (guest shutdown, ACPI,
     # power off) runs before every snapshot; this only checks its result.
     - name: List the running VMs
-      ansible.builtin.command:
-        argv: [virsh, list, --name, --state-running]
+      community.libvirt.virt:
+        command: list_vms
+        state: running
       register: snapshot_running
-      changed_when: false
       when: snapshot_action == 'create'
 
     - name: Fail when a Windows VM is still running
       ansible.builtin.fail:
         msg: >-
           Shut the VMs down first with the job template Shutdown VMs.
-          Still running: {{ windows_vms | intersect(snapshot_running.stdout_lines) | join(', ') }}
+          Still running: {{ windows_vms | intersect(snapshot_running.list_vms) | join(', ') }}
       when:
         - snapshot_action == 'create'
-        - windows_vms | intersect(snapshot_running.stdout_lines) | length > 0
+        - windows_vms | intersect(snapshot_running.list_vms) | length > 0
 
     # Read-only, so it runs for revert too and the create loops need no guard.
     - name: List the snapshots of the Windows VMs
@@ -114,10 +112,10 @@
       when: snapshot_action == 'revert'
 
     - name: Start the Windows VMs
-      ansible.builtin.command:
-        argv: [virsh, start, "{{ item }}"]
+      community.libvirt.virt:
+        name: "{{ item }}"
+        state: running
       loop: "{{ windows_vms }}"
-      changed_when: true
 
     # The job runs on AAP, which reaches every Windows host; a port check needs
     # no Windows credential in this hypervisor job.
