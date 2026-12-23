@@ -16,10 +16,10 @@ old AD code stay in the Git history (`archive/` at commit `3b60eaa`).
 
 ## Status
 
-Current source version: **2.15.0** (authoritative [`VERSION`](VERSION)),
+Current source version: **2.15.1** (authoritative [`VERSION`](VERSION)),
 published on `main`. The last complete live run used **2.4.0**
 (December 8–9: fresh deploy and all eight stages with snapshots). Versions
-2.5.0 to 2.15.0 are not applied to any AAP and not live-tested, so nothing
+2.5.0 to 2.15.1 are not applied to any AAP and not live-tested, so nothing
 since 2.8.0 (`autodeploy_no_log`, AutoDeploy VM jobs, isolated network job
 templates, proof checks, `community.libvirt.virt`, rerun-safe activation NIC) has run live. Open work,
 gaps and next steps are in [TODO.md](TODO.md). The history of all changes

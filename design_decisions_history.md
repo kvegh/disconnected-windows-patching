@@ -1,5 +1,13 @@
 # Design decisions history
 
+## Comment on the non-idempotent synchronization starts (2.15.1) — 2026-12-23 12:33 CET
+
+User decision (2026-12-23, review item #15): both synchronization-start tasks in
+`wsus-external-fill.yml` get a comment that they are not idempotent on purpose
+(every run starts a new synchronization and reports changed) and safe to
+rerun, as the workspace idempotency rule requires. Comment only, no code change.
+Implementation commit: recorded in the follow-up documentation commit.
+
 ## Nexus EULA: standing approval for every version — 2026-12-23 11:21 CET
 
 User decision (2026-12-23, in chat: "This is a demo env, I would accept it without
