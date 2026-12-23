@@ -31,7 +31,7 @@ also untested.
 
 Verification: `node --test demo-with-aap/tests/*.test.cjs` 13/13 pass. Not
 run: live jobs (none needed). Matching private 1.13.0.
-Implementation commit: pending (recorded in the next commit).
+Implementation commit: `2a0b4834b222ff145328216991a6997fa5b6f2e4`.
 
 ## VM start/stop with community.libvirt.virt (2.11.1) — 2026-12-23 03:01 CET
 
